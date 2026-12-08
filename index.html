@@ -110,6 +110,7 @@ var IC_SMS='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
 var IC_WA='<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2.5a9.5 9.5 0 00-8.2 14.3L2.5 21.5l4.8-1.250A9.500 9.500 0 1012 2.500z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path transform="translate(6.2 6.2) scale(.5)" fill="currentColor" d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z"/></svg>';
 var MAIL_BODY=encodeURIComponent('Hi, I got your information from the Heimish Construction website.');
 function card(c){
+  var qmsg=encodeURIComponent('Hi '+c.name+', I found you on the Heimish Construction Subcontractor Directory (heimishconstruction.com) and would like a quote. Please get back to me when you can. Thank you.');
   var logo=c.logo
     ?'<div class="logo-box"><img src="'+c.logo+'" alt=""></div>'
     :'<div class="logo-box"><span class="initial">'+esc(c.name.charAt(0).toUpperCase())+'</span></div>';
@@ -120,8 +121,8 @@ function card(c){
     return '<div class="prow"><a href="tel:'+esc(num)+'" class="phone-link">'+esc(p)+'</a>'+
       '<span class="pbtns">'+
       '<a class="pb call" href="tel:'+esc(num)+'" aria-label="Call '+esc(p)+'" title="Call">'+IC_CALL+'<span>Call</span></a>'+
-      '<a class="pb sms" href="sms:'+esc(num)+'" aria-label="Text '+esc(p)+'" title="Text">'+IC_SMS+'<span>Text</span></a>'+
-      '<a class="pb wa" href="https://wa.me/'+wa+'" target="_blank" rel="noopener" aria-label="WhatsApp '+esc(p)+'" title="WhatsApp">'+IC_WA+'<span>WhatsApp</span></a>'+
+      '<a class="pb sms" href="sms:'+esc(num)+'?&body='+qmsg+'" aria-label="Text '+esc(p)+'" title="Text">'+IC_SMS+'<span>Text</span></a>'+
+      '<a class="pb wa" href="https://wa.me/'+wa+'?text='+qmsg+'" target="_blank" rel="noopener" aria-label="WhatsApp '+esc(p)+'" title="WhatsApp">'+IC_WA+'<span>WhatsApp</span></a>'+
       '</span></div>';
   }).join('');
   var emails=c.emails.map(function(e){return '<div><span class="lbl">Email</span><a href="mailto:'+esc(e)+'?subject='+encodeURIComponent('Work inquiry from the directory')+'&body='+MAIL_BODY+'">'+esc(e)+'</a></div>'}).join('');
