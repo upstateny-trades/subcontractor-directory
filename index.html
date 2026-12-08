@@ -65,24 +65,40 @@ function matches(c,q){
   return q.toLowerCase().split(/\s+/).every(function(w){return h.indexOf(w)!==-1});
 }
 
+var MAIL_BODY=encodeURIComponent('Hi, I got your information from the Upstate NY Subcontractor Directory website.');
 function card(c){
   var logo=c.logo
     ?'<div class="logo-box"><img src="'+c.logo+'" alt=""></div>'
     :'<div class="logo-box"><span class="initial">'+esc(c.name.charAt(0).toUpperCase())+'</span></div>';
-  var phones=c.phones.map(function(p){return '<div><span class="lbl">Call</span><a href="tel:'+p.replace(/[^0-9+]/g,'')+'">'+esc(p)+'</a></div>'}).join('');
-  var emails=c.emails.map(function(e){return '<div><span class="lbl">Email</span><a href="mailto:'+esc(e)+'">'+esc(e)+'</a></div>'}).join('');
+  var phones=c.phones.map(function(p){
+    var num=p.replace(/[^0-9+]/g,'');
+    var wa=num.replace(/[^0-9]/g,''); if(wa.length===10)wa='1'+wa;
+    return '<div><span class="lbl">Call</span><a href="tel:'+esc(num)+'" class="phone-link">'+esc(p)+'</a>'+
+      '<span class="phone-menu"><a href="tel:'+esc(num)+'">Call</a> &middot; <a href="sms:'+esc(num)+'">Text</a> &middot; <a href="https://wa.me/'+wa+'" target="_blank" rel="noopener">WhatsApp</a></span></div>';
+  }).join('');
+  var emails=c.emails.map(function(e){return '<div><span class="lbl">Email</span><a href="mailto:'+esc(e)+'?subject='+encodeURIComponent('Work inquiry from the directory')+'&body='+MAIL_BODY+'">'+esc(e)+'</a></div>'}).join('');
+  var site=c.website?'<div><span class="lbl">Web</span><a href="'+esc(c.website)+'" target="_blank" rel="noopener">'+esc(c.website.replace(/^https?:\/\//,''))+'</a></div>':'';
   return '<div class="card">'+logo+'<div class="card-body"><h3>'+esc(c.name)+'</h3>'+
     '<span class="trade-badge">'+esc(c.trade)+'</span>'+
     '<p class="desc">'+esc(c.description)+'</p>'+
-    '<div class="contact">'+phones+emails+'</div></div></div>';
+    '<div class="contact">'+phones+emails+site+'</div></div></div>';
 }
+document.addEventListener('click',function(e){
+  var a=e.target.closest('.phone-link');
+  if(!a)return;
+  e.preventDefault();
+  var m=a.parentNode.querySelector('.phone-menu');
+  var open=m.style.display==='inline';
+  document.querySelectorAll('.phone-menu').forEach(function(x){x.style.display='none'});
+  if(!open)m.style.display='inline';
+});
 
 function render(){
   var list=ALL.filter(function(c){
     return (!state.trade||c.trade===state.trade)&&matches(c,state.q);
   });
   list.sort(function(a,b){
-    if(a.trade!==b.trade)return TRADE_LIST.indexOf(a.trade)-TRADE_LIST.indexOf(b.trade);
+    if(a.trade!==b.trade)return tIdx(a.trade)-tIdx(b.trade);
     return a.name.localeCompare(b.name);
   });
   document.getElementById('grid').innerHTML=list.map(card).join('');
@@ -92,8 +108,10 @@ function render(){
     (state.trade?' in '+state.trade:'')+(state.q?' matching "'+state.q+'"':'');
 }
 
+function tIdx(t){var i=TRADE_LIST.indexOf(t);return i<0?TRADE_LIST.length:i}
 function renderChips(){
   var trades=TRADE_LIST.filter(function(t){return ALL.some(function(c){return c.trade===t})});
+  ALL.forEach(function(c){if(trades.indexOf(c.trade)<0)trades.push(c.trade)});
   var html='<button type="button" class="fopt'+(state.trade===''?' active':'')+'" data-t="">All trades ('+ALL.length+')</button>';
   html+=trades.map(function(t){
     var n=ALL.filter(function(c){return c.trade===t}).length;

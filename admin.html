@@ -28,6 +28,16 @@
 
   <div id="panel" style="display:none">
     <div class="notice info" id="howto" style="display:block">Your edits show on this browser right away. To make them show for every visitor, tap <b>Send changes to publish</b>. That emails them to you, and the assistant puts them on the live site.</div>
+
+    <div class="form-wrap" id="pendingBox" style="margin-top:0">
+      <h2>Pending approvals</h2>
+      <p class="sub">When someone fills in the Add your company form, you get an email with a <b>Ready-to-add record</b>. Copy the whole record from the email (it starts with <b>{</b> and ends with <b>}</b>) and paste it here.</p>
+      <textarea id="p_paste" rows="3" placeholder="Paste the record from the email here"></textarea>
+      <div style="margin-top:10px"><button class="btn small" id="p_load">Load submission</button></div>
+      <div class="notice err" id="p_err">That does not look like a submission record. In the email, copy the whole Ready-to-add record, starting with { and ending with }.</div>
+      <div id="pendingList"></div>
+    </div>
+
     <div class="admin-toolbar">
       <strong id="changeCount"></strong>
       <span style="flex:1"></span>
@@ -49,6 +59,7 @@
       <div class="hint">Extra words that help people find this company in search.</div>
       <label for="e_emails">Email(s)</label><input type="text" id="e_emails" placeholder="a@x.com, b@x.com">
       <label for="e_phones">Phone(s)</label><input type="text" id="e_phones" placeholder="845-555-1234, 845-555-9999">
+      <label for="e_website">Website</label><input type="text" id="e_website" placeholder="https://yourcompany.com">
       <label for="e_logo">Logo / image</label>
       <input type="file" id="e_logo" accept="image/*">
       <img id="e_preview" class="logo-preview" alt="Logo preview">
@@ -90,7 +101,8 @@ function itemHtml(c){
   var logo=c.logo?'<div class="logo-box"><img src="'+c.logo+'" alt=""></div>':'<div class="logo-box"><span class="initial">'+esc(c.name.charAt(0).toUpperCase())+'</span></div>';
   return '<div class="admin-item">'+logo+'<div class="grow"><h3>'+esc(c.name)+'</h3><span class="trade-badge">'+esc(c.trade)+'</span>'+
     '<div class="contact">'+(c.phones||[]).map(function(p){return '<div><span class="lbl">Call</span>'+esc(p)+'</div>'}).join('')+
-    (c.emails||[]).map(function(e){return '<div><span class="lbl">Email</span>'+esc(e)+'</div>'}).join('')+'</div></div>'+
+    (c.emails||[]).map(function(e){return '<div><span class="lbl">Email</span>'+esc(e)+'</div>'}).join('')+
+    (c.website?'<div><span class="lbl">Web</span>'+esc(c.website)+'</div>':'')+'</div></div>'+
     '<div class="admin-actions"><button class="btn small" data-edit="'+esc(c.id)+'">Edit</button></div></div>';
 }
 function renderList(){
@@ -103,14 +115,80 @@ function renderList(){
   $('changeCount').textContent=current().length+' companies'+(n?' | '+n+' unpublished change'+(n===1?'':'s'):'');
 }
 
+var PENDING_KEY='scdir_pending_v1';
+function getPend(){try{var p=JSON.parse(localStorage.getItem(PENDING_KEY));return p||[]}catch(e){return[]}}
+function setPend(p){try{localStorage.setItem(PENDING_KEY,JSON.stringify(p))}catch(e){msg('Could not save the pending item: the image may be too big.',true);return false}return true}
+function normUrl(u){u=String(u||'').trim();if(u&&!/^https?:\/\//i.test(u))u='https://'+u;return u}
+function normRec(r){
+  return {name:String(r.name||'').trim(),trade:String(r.trade||'Other'),
+    description:String(r.description||''),keywords:String(r.keywords||''),
+    emails:[].concat(r.emails||[]).map(function(x){return String(x).trim()}).filter(Boolean),
+    phones:[].concat(r.phones||[]).map(function(x){return String(x).trim()}).filter(Boolean),
+    website:normUrl(r.website),
+    logo:(typeof r.logo==='string'&&r.logo.indexOf('data:image/')===0)?r.logo:null};
+}
+$('p_load').onclick=function(){
+  var t=$('p_paste').value; $('p_err').style.display='none';
+  var a=t.indexOf('{'),b=t.lastIndexOf('}'),rec=null;
+  if(a>=0&&b>a){try{rec=JSON.parse(t.slice(a,b+1))}catch(e){}}
+  if(!rec||!String(rec.name||'').trim()){$('p_err').style.display='block';return}
+  rec=normRec(rec);
+  var p=getPend(); p.push(rec);
+  if(setPend(p)){$('p_paste').value='';renderPending();msg('"'+rec.name+'" loaded. Review it below and tap Approve or Reject.')}
+};
+function renderPending(){
+  var p=getPend();
+  var h=p.length?'<h3 style="margin:16px 0 4px">'+p.length+' submission'+(p.length===1?'':'s')+' waiting for review</h3>':'<div class="hint" style="margin-top:12px">Nothing waiting for review right now.</div>';
+  h+=p.map(function(c,i){
+    var logo=c.logo?'<div class="logo-box"><img src="'+c.logo+'" alt=""></div>':'<div class="logo-box"><span class="initial">'+esc(c.name.charAt(0).toUpperCase())+'</span></div>';
+    return '<div class="admin-item">'+logo+'<div class="grow"><h3>'+esc(c.name)+'</h3><span class="trade-badge">'+esc(c.trade)+'</span>'+
+      '<div class="contact">'+(c.description?'<div>'+esc(c.description)+'</div>':'')+
+      (c.phones||[]).map(function(x){return '<div><span class="lbl">Call</span>'+esc(x)+'</div>'}).join('')+
+      (c.emails||[]).map(function(x){return '<div><span class="lbl">Email</span>'+esc(x)+'</div>'}).join('')+
+      (c.website?'<div><span class="lbl">Web</span>'+esc(c.website)+'</div>':'')+'</div></div>'+
+      '<div class="admin-actions"><button class="btn small" data-appr="'+i+'">Approve</button>'+
+      '<button class="btn small ghost" data-pedit="'+i+'" style="color:var(--ink);border-color:var(--line)">Edit</button>'+
+      '<button class="btn small reject" data-rej="'+i+'">Reject</button></div></div>';
+  }).join('');
+  $('pendingList').innerHTML=h;
+  document.querySelectorAll('[data-appr]').forEach(function(b){b.onclick=function(){approvePend(+b.getAttribute('data-appr'))}});
+  document.querySelectorAll('[data-pedit]').forEach(function(b){b.onclick=function(){editPend(+b.getAttribute('data-pedit'))}});
+  document.querySelectorAll('[data-rej]').forEach(function(b){b.onclick=function(){
+    var i=+b.getAttribute('data-rej'),p=getPend();
+    if(!p[i])return;
+    if(confirm('Reject "'+p[i].name+'"? It will be removed from this list.')){p.splice(i,1);setPend(p);renderPending();msg('Submission rejected.')}
+  }});
+}
+function approvePend(i){
+  var p=getPend(),rec=p[i]; if(!rec)return;
+  rec.id='n'+Date.now(); rec.source='submission';
+  var ch=getCh(); ch.added.push(rec);
+  if(setCh(ch)){p.splice(i,1);setPend(p);renderPending();renderList();msg('"'+rec.name+'" approved. It shows in the list on this browser. Tap "Send changes to publish" to put it on the live site.')}
+}
+var editPendIdx=null;
+function editPend(i){
+  var c=getPend()[i]; if(!c)return;
+  openEditor(null);
+  editPendIdx=i;
+  $('edTitle').textContent='Edit submission';
+  editLogo=c.logo||null;
+  $('e_trade').value=c.trade||'Other';
+  $('e_name').value=c.name; $('e_desc').value=c.description||''; $('e_keys').value=c.keywords||'';
+  $('e_emails').value=(c.emails||[]).join(', '); $('e_phones').value=(c.phones||[]).join(', ');
+  $('e_website').value=c.website||'';
+  showPreview();
+}
+
 var editId=null, editLogo=null;
 function openEditor(id){
+  editPendIdx=null;
   var c=id?current().filter(function(x){return x.id===id})[0]:{name:'',trade:'',description:'',keywords:'',emails:[],phones:[],logo:null};
   editId=id; editLogo=c.logo||null;
   $('edTitle').textContent=id?'Edit company':'Add company';
   $('e_trade').innerHTML='<option value="">Choose a trade...</option>'+TRADE_LIST.map(function(t){return '<option'+(t===c.trade?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'<option'+(c.trade==='Other'?' selected':'')+'>Other</option>';
   $('e_name').value=c.name; $('e_desc').value=c.description||''; $('e_keys').value=c.keywords||'';
   $('e_emails').value=(c.emails||[]).join(', '); $('e_phones').value=(c.phones||[]).join(', ');
+  $('e_website').value=c.website||'';
   $('e_logo').value=''; showPreview();
   $('e_delete').style.display=id?'inline-block':'none';
   $('editor').style.display='block'; msg('');
@@ -138,8 +216,16 @@ $('e_save').onclick=function(){
   var rec={id:editId||('n'+Date.now()),name:name,trade:trade,
     description:$('e_desc').value.trim()||info.description||'',
     keywords:$('e_keys').value.trim()||info.keywords||'',
-    emails:splitList($('e_emails').value),phones:splitList($('e_phones').value),logo:editLogo,source:'directory'};
+    emails:splitList($('e_emails').value),phones:splitList($('e_phones').value),website:normUrl($('e_website').value),logo:editLogo,source:'directory'};
   var ch=getCh();
+  if(editPendIdx!=null){
+    rec.source='submission';
+    ch.added.push(rec);
+    var p=getPend(); p.splice(editPendIdx,1); setPend(p);
+    editPendIdx=null;
+    if(setCh(ch)){$('editor').style.display='none';renderPending();renderList();msg('"'+rec.name+'" approved with your edits. Tap "Send changes to publish" to put it on the live site.')}
+    return;
+  }
   if(!editId){ch.added.push(rec)}
   else if(ch.added.some(function(c){return c.id===editId})){ch.added=ch.added.map(function(c){return c.id===editId?rec:c})}
   else{ch.edits[editId]=rec}
@@ -177,7 +263,7 @@ $('publishBtn').onclick=function(){
 };
 
 function showPanel(){
-  $('gate').style.display='none';$('panel').style.display='block';renderList();
+  $('gate').style.display='none';$('panel').style.display='block';renderPending();renderList();
 }
 $('login').onclick=function(){
   if($('pw').value===ADMIN_PASSWORD){sessionStorage.setItem(SESSION_KEY,'1');showPanel()}

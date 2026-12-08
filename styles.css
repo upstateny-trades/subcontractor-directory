@@ -48,6 +48,8 @@ main{max-width:1150px;margin:0 auto;padding:26px 20px 60px}
 .contact a{color:var(--ink);text-decoration:none;font-weight:600}
 .contact a:hover{color:var(--orange)}
 .contact .lbl{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;margin-right:4px}
+.phone-menu{display:none;margin-left:8px;font-size:.82rem;color:var(--muted)}
+.phone-menu a{color:var(--orange-d);font-weight:700}
 .empty{background:#fff;border:2px dashed var(--line);border-radius:8px;padding:40px;text-align:center;color:var(--muted)}
 footer.site{background:var(--ink);color:#9ca3af;text-align:center;padding:22px 20px;font-size:.85rem}
 footer.site a{color:var(--yellow);text-decoration:none}

@@ -41,6 +41,10 @@
       <label for="phones">Phone(s)</label>
       <input type="text" id="phones" name="phones" placeholder="845-555-1234">
 
+      <label for="website">Website</label>
+      <input type="text" id="website" name="website" placeholder="https://yourcompany.com">
+      <div class="hint">Optional.</div>
+
       <label for="logo">Logo</label>
       <input type="file" id="logo" accept="image/*">
       <div class="hint">PNG or JPG. It is resized automatically.</div>
@@ -94,12 +98,13 @@ document.getElementById('addform').addEventListener('submit',function(e){
     keywords:info.keywords||'',
     emails:document.getElementById('emails').value.split(',').map(function(s){return s.trim()}).filter(Boolean),
     phones:document.getElementById('phones').value.split(',').map(function(s){return s.trim()}).filter(Boolean),
+    website:normUrl(document.getElementById('website').value),
     logo:logoData
   };
   var btn=document.querySelector('#addform button[type=submit]');
   btn.disabled=true; btn.textContent='Sending...';
   document.getElementById('sendfail').style.display='none';
-  var rec2={name:rec.name,trade:rec.trade,description:rec.description,keywords:rec.keywords,emails:rec.emails,phones:rec.phones,logo:rec.logo,source:'submission'};
+  var rec2={name:rec.name,trade:rec.trade,description:rec.description,keywords:rec.keywords,emails:rec.emails,phones:rec.phones,website:rec.website,logo:rec.logo,source:'submission'};
   var payload={
     access_key:WEB3FORMS_KEY,
     subject:'New company for the directory: '+rec.name,
@@ -107,6 +112,7 @@ document.getElementById('addform').addEventListener('submit',function(e){
     botcheck:document.getElementById('bot').checked?'1':'',
     'Company name':rec.name, 'Trade':rec.trade, 'Description':rec.description,
     'Emails':rec.emails.join(', '), 'Phones':rec.phones.join(', '),
+    'Website':rec.website,
     'Has logo':rec.logo?'yes (included in the record below)':'no',
     'Ready-to-add record':JSON.stringify(rec2)
   };
@@ -125,6 +131,7 @@ document.getElementById('addform').addEventListener('submit',function(e){
      btn.disabled=false; btn.textContent='Submit for approval';
    });
 });
+function normUrl(u){u=String(u||'').trim();if(u&&!/^https?:\/\//i.test(u))u='https://'+u;return u}
 function dataURLtoBlob(u){var p=u.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),n=b.length,a=new Uint8Array(n);while(n--)a[n]=b.charCodeAt(n);return new Blob([a],{type:m})}
 </script>
 </body>
