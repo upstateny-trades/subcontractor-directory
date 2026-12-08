@@ -108,15 +108,15 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
 /* phone action buttons */
 .prow{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:4px 0}
 .contact .phone-link{font-size:1rem;font-weight:700;white-space:nowrap}
-.pbtns{display:inline-flex;gap:8px}
-.contact a.pb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;padding:0 12px;border-radius:8px;color:#fff;font-size:.8rem;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.25);text-decoration:none}
-.contact a.pb:hover{color:#fff;filter:brightness(1.1)}
-.pb.call{background:var(--orange)}
-.pb.sms{background:#3b82f6}
-.pb.wa{background:#25D366}
+.pbtns{display:inline-flex;gap:6px;flex-wrap:wrap}
+.contact a.pb{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;min-width:34px;padding:0;border-radius:50%;background:#fff;border:1px solid var(--line,#e3e6ea);box-shadow:0 1px 2px rgba(0,0,0,.08);text-decoration:none}
+.contact a.pb:hover{background:#f7f8f9;border-color:#c8cdd4}
+.pb svg{width:16px;height:16px}
+.pb.wa svg{width:17px;height:17px}
+.pb.call{color:var(--orange)}
+.pb.sms{color:#3b82f6}
+.pb.wa{color:#25D366}
 .pb span{display:none}
-@media(max-width:380px){.contact a.pb{min-width:42px;padding:0 10px}}
-.pbtns{flex-wrap:wrap}
 
 .ins-badge{display:inline-block;background:#e3f6e8;color:#14753a;font-size:.7rem;font-weight:800;border-radius:4px;padding:2px 8px;margin:0 0 6px 6px;vertical-align:top}
 .area-line{font-size:.82rem;font-weight:600;color:var(--steel);margin:0 0 6px}
