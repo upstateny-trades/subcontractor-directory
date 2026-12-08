@@ -20,7 +20,7 @@ h1.logo .accent{color:var(--orange)}
 .btn.ghost{background:transparent;border:2px solid #565b64;box-shadow:none;color:#e5e7eb}
 .btn.ghost:hover{border-color:var(--yellow);color:var(--yellow)}
 .btn.small{padding:7px 14px;font-size:.85rem}
-.searchband{background:var(--ink2);padding:18px 20px 22px}
+.searchband{background:var(--ink2);padding:18px 20px 22px;position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 .search-inner{max-width:1150px;margin:0 auto}
 .searchbar{display:flex;background:#fff;border-radius:8px;overflow:hidden;border:3px solid var(--orange)}
 .searchbar input{flex:1;border:none;outline:none;padding:14px 16px;font-size:1.05rem}
@@ -82,10 +82,23 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
   h1.logo{font-size:1.55rem}
   .card{flex-direction:column}
   .admin-item{flex-direction:column}
+  .searchband{padding:12px 12px 14px}
+  .searchbar input{padding:12px 12px;font-size:16px}
+  .band-actions{margin-top:10px;gap:8px}
+  .filterbtn{padding:11px 14px}
 }
 
-.filterwrap{position:relative;margin-top:14px}
-.filterbtn{cursor:pointer}
+.band-actions{display:flex;gap:10px;margin-top:14px;align-items:flex-start}
+.filterwrap{position:relative;flex:1;min-width:0}
+.filterbtn{cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menuwrap{position:relative;flex:none}
+.dotsbtn{background:var(--steel);color:#fff;border:none;border-radius:6px;width:46px;height:44px;
+  font-size:1.35rem;font-weight:800;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center}
+.dotsbtn:hover{background:#4a505a}
+.dotsmenu{position:absolute;right:0;top:100%;margin-top:6px;background:#2b2f36;border:2px solid var(--orange);
+  border-radius:8px;min-width:210px;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.45);padding:6px}
+.dotsmenu a{display:block;color:#e5e7eb;text-decoration:none;border-radius:6px;padding:10px 12px;font-size:15px;font-weight:600}
+.dotsmenu a:hover{background:#4a505a}
 .filterpanel{position:absolute;z-index:20;left:0;top:100%;margin-top:6px;background:#2b2f36;border:2px solid var(--orange);border-radius:8px;
  width:min(340px,100%);max-height:60vh;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.45);padding:6px}
 .fopt{display:block;width:100%;text-align:left;background:transparent;color:#e5e7eb;border:none;border-radius:6px;padding:10px 12px;font:inherit;font-size:15px;cursor:pointer}

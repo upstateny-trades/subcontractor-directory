@@ -24,9 +24,19 @@
       <input id="q" type="text" placeholder="Search a trade, concept or business name... try &quot;stucco&quot;, &quot;fence&quot;, &quot;dumpster&quot;" autocomplete="off">
       <div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></div>
     </div>
-    <div class="filterwrap">
-      <button type="button" class="btn filterbtn" id="filterbtn" aria-expanded="false">Filter: <span id="filterlabel">All trades</span> &#9662;</button>
-      <div class="filterpanel" id="filterpanel" style="display:none"></div>
+    <div class="band-actions">
+      <div class="filterwrap">
+        <button type="button" class="btn filterbtn" id="filterbtn" aria-expanded="false">Filter: <span id="filterlabel">All trades</span> &#9662;</button>
+        <div class="filterpanel" id="filterpanel" style="display:none"></div>
+      </div>
+      <div class="menuwrap">
+        <button type="button" class="dotsbtn" id="dotsbtn" aria-label="Menu" aria-expanded="false">&#8942;</button>
+        <div class="dotsmenu" id="dotsmenu" style="display:none">
+          <a href="add.html">+ Add your company</a>
+          <a href="admin.html">Admin</a>
+          <a href="#" id="backtop">Back to top &#8593;</a>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -127,10 +137,24 @@ function renderChips(){
 function closePanel(){document.getElementById('filterpanel').style.display='none';document.getElementById('filterbtn').setAttribute('aria-expanded','false')}
 document.getElementById('filterbtn').onclick=function(e){
   e.stopPropagation();
+  closeDots();
   var p=document.getElementById('filterpanel'),open=p.style.display!=='none';
   p.style.display=open?'none':'block';this.setAttribute('aria-expanded',String(!open));
 };
 document.addEventListener('click',function(e){if(!e.target.closest('.filterwrap'))closePanel()});
+
+function closeDots(){document.getElementById('dotsmenu').style.display='none';document.getElementById('dotsbtn').setAttribute('aria-expanded','false')}
+document.getElementById('dotsbtn').onclick=function(e){
+  e.stopPropagation();
+  var m=document.getElementById('dotsmenu'),open=m.style.display!=='none';
+  closePanel();
+  m.style.display=open?'none':'block';this.setAttribute('aria-expanded',String(!open));
+};
+document.addEventListener('click',function(e){if(!e.target.closest('.menuwrap'))closeDots()});
+document.getElementById('backtop').onclick=function(e){
+  e.preventDefault();closeDots();
+  window.scrollTo({top:0,behavior:'smooth'});
+};
 
 var t;
 document.getElementById('q').addEventListener('input',function(e){
