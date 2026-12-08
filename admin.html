@@ -168,7 +168,7 @@ function logoBox(c){return c.logo?'<div class="logo-box"><img src="'+c.logo+'" a
 function contactHtml(c){return '<div class="contact">'+(c.description?'<div>'+esc(c.description)+'</div>':'')+(c.phones||[]).map(function(p){return '<div><span class="lbl">Call</span>'+esc(p)+'</div>'}).join('')+(c.emails||[]).map(function(e){return '<div><span class="lbl">Email</span>'+esc(e)+'</div>'}).join('')+(c.website?'<div><span class="lbl">Web</span>'+esc(c.website)+'</div>':'')+'</div>'}
 function areasHtml(c){return (c.areas&&c.areas.length)?' '+c.areas.map(function(a){return '<span class="area-badge">'+esc(a)+'</span>'}).join(' '):''}
 function itemHtml(c){
-  return '<div class="admin-item">'+logoBox(c)+'<div class="grow"><h3>'+esc(c.name)+'</h3><span class="trade-badge">'+esc(c.trade)+'</span>'+(c.insured?' <span class="ins-badge">Licensed &amp; insured</span>':'')+areasHtml(c)+(c.area?' <span class="area-line">'+esc(c.area)+'</span>':'')+contactHtml(Object.assign({},c,{description:''}))+'</div>'
+  return '<div class="admin-item">'+logoBox(c)+'<div class="grow"><h3>'+esc(c.name)+'</h3><span class="trade-badge">'+esc(c.trade)+'</span>'+(c.insured?' <span class="ins-badge">Licensed &amp; insured</span>':'')+areasHtml(c)+(c.area?' <span class="area-line">'+esc(c.area)+'</span>':'')+contactHtml(Object.assign({},c,{description:''}))+'</div>'+
     '<div class="admin-actions"><button class="btn small" data-edit="'+esc(c.id)+'">Edit</button></div></div>';
 }
 function renderList(){
