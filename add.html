@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Add your company - Subcontractor Directory</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="hazard"></div>
+<header class="site">
+  <div class="header-inner">
+    <div class="kicker">Subcontractor Directory</div>
+    <h1 class="logo">Add your <span class="accent">company</span></h1>
+    <p class="tagline">List your company in the directory. Every submission is reviewed by the admin before it appears.</p>
+    <div class="header-actions"><a class="btn ghost" href="index.html">&larr; Back to directory</a></div>
+  </div>
+</header>
+<main>
+  <div class="form-wrap">
+    <h2>Company details</h2>
+    <p class="sub">Fields marked * are required.</p>
+
+    <form id="addform" name="company-submissions" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+      <input type="hidden" name="form-name" value="company-submissions">
+      <p style="display:none"><label>Do not fill: <input name="bot-field"></label></p>
+
+      <label for="name">Company name *</label>
+      <input type="text" id="name" name="name" required>
+
+      <label for="trade">Trade *</label>
+      <select id="trade" name="trade" required></select>
+
+      <label for="description">Short description</label>
+      <textarea id="description" name="description" rows="2" placeholder="What you do, in one or two sentences"></textarea>
+      <div class="hint">Helps people find you when they search by concept. Leave blank to use the standard trade description.</div>
+
+      <label for="emails">Email(s)</label>
+      <input type="text" id="emails" name="emails" placeholder="office@yourcompany.com, sales@yourcompany.com">
+      <div class="hint">Separate several with commas.</div>
+
+      <label for="phones">Phone(s)</label>
+      <input type="text" id="phones" name="phones" placeholder="845-555-1234">
+
+      <label for="logo">Logo</label>
+      <input type="file" id="logo" accept="image/*">
+      <div class="hint">PNG or JPG. It is resized automatically.</div>
+      <img id="logoPreview" class="logo-preview" alt="Logo preview">
+
+      <div class="notice ok" id="okbox">Thank you! Your company was submitted and is waiting for admin approval. It will appear in the directory once approved.</div>
+      <div class="notice err" id="errbox">Please fill in the company name and trade.</div>
+      <div class="notice info" id="localbox">This copy of the site is not connected to Netlify, so the submission was saved on this device for the admin to approve.</div>
+
+      <div style="margin-top:20px"><button class="btn" type="submit">Submit for approval</button></div>
+    </form>
+  </div>
+</main>
+<footer class="site"><a href="index.html">Back to the directory</a></footer>
+<div class="hazard"></div>
+<script src="data.js"></script>
+<script>
+var PENDING_KEY='scdir_pending_v1';
+var sel=document.getElementById('trade');
+sel.innerHTML='<option value="">Choose a trade...</option>'+TRADE_LIST.map(function(t){return '<option>'+t+'</option>'}).join('')+'<option>Other</option>';
+
+var logoData=null;
+document.getElementById('logo').addEventListener('change',function(e){
+  var f=e.target.files[0]; if(!f){logoData=null;return}
+  var r=new FileReader();
+  r.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var c=document.createElement('canvas');
+      var s=Math.min(1,200/Math.max(img.width,img.height));
+      c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      logoData=c.toDataURL('image/jpeg',0.85);
+      var p=document.getElementById('logoPreview'); p.src=logoData; p.style.display='block';
+    };
+    img.src=r.result;
+  };
+  r.readAsDataURL(f);
+});
+
+function saveLocal(rec){
+  var p=[]; try{p=JSON.parse(localStorage.getItem(PENDING_KEY))||[]}catch(e){}
+  rec.id='p'+Date.now(); rec.source='submission';
+  p.push(rec); localStorage.setItem(PENDING_KEY,JSON.stringify(p));
+}
+
+document.getElementById('addform').addEventListener('submit',function(e){
+  e.preventDefault();
+  var name=document.getElementById('name').value.trim();
+  var trade=document.getElementById('trade').value;
+  if(!name||!trade){document.getElementById('errbox').style.display='block';return}
+  document.getElementById('errbox').style.display='none';
+  var info=TRADE_INFO[trade]||{};
+  var rec={
+    name:name, trade:trade,
+    description:document.getElementById('description').value.trim()||info.description||'',
+    keywords:info.keywords||'',
+    emails:document.getElementById('emails').value.split(',').map(function(s){return s.trim()}).filter(Boolean),
+    phones:document.getElementById('phones').value.split(',').map(function(s){return s.trim()}).filter(Boolean),
+    logo:logoData
+  };
+  saveLocal(rec);
+  // When deployed on Netlify, also send to Netlify Forms so submissions reach the dashboard.
+  try{
+    var body=new URLSearchParams();
+    body.append('form-name','company-submissions');
+    body.append('name',rec.name); body.append('trade',rec.trade);
+    body.append('description',rec.description);
+    body.append('emails',rec.emails.join(', ')); body.append('phones',rec.phones.join(', '));
+    fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()}).catch(function(){});
+  }catch(err){}
+  document.getElementById('okbox').style.display='block';
+  document.getElementById('localbox').style.display='block';
+  document.getElementById('addform').reset();
+  document.getElementById('logoPreview').style.display='none'; logoData=null;
+  window.scrollTo(0,0);
+});
+</script>
+</body>
+</html>
