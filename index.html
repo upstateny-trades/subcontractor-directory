@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Upstate NY Subcontractor Directory</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="hazard"></div>
+<header class="site">
+  <div class="header-inner">
+    <div class="kicker">Monsey &bull; Monroe &bull; Upstate New York</div>
+    <h1 class="logo">Subcontractor <span class="accent">Directory</span></h1>
+    <p class="tagline">Find trusted subcontractors for every trade, from plans and permits to painting and cleaning. Search by trade, concept or business name.</p>
+    <div class="header-actions">
+      <a class="btn" href="add.html">+ Add your company</a>
+    </div>
+  </div>
+</header>
+<div class="searchband">
+  <div class="search-inner">
+    <div class="searchbar">
+      <input id="q" type="text" placeholder="Search a trade, concept or business name... try &quot;stucco&quot;, &quot;fence&quot;, &quot;dumpster&quot;" autocomplete="off">
+      <div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+</div>
+<main>
+  <div class="results-meta" id="meta"></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none">
+    <h3>No matches</h3>
+    <p>Try a different trade or concept, or <a href="add.html">add the company</a> yourself.</p>
+  </div>
+</main>
+<footer class="site">
+  <span id="footcount"></span> &bull; <a href="add.html">Add your company</a> &bull; <a href="admin.html">Admin</a>
+</footer>
+<div class="hazard"></div>
+<script src="data.js"></script>
+<script>
+var APPROVED_KEY='scdir_approved_v1';
+function getApproved(){try{return JSON.parse(localStorage.getItem(APPROVED_KEY))||[]}catch(e){return[]}}
+var ALL=DIRECTORY_DATA.concat(getApproved());
+var state={q:'',trade:''};
+
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+function haystack(c){return (c.name+' '+c.trade+' '+c.description+' '+(c.keywords||'')).toLowerCase()}
+
+function matches(c,q){
+  if(!q)return true;
+  var h=haystack(c);
+  return q.toLowerCase().split(/\s+/).every(function(w){return h.indexOf(w)!==-1});
+}
+
+function card(c){
+  var logo=c.logo
+    ?'<div class="logo-box"><img src="'+c.logo+'" alt=""></div>'
+    :'<div class="logo-box"><span class="initial">'+esc(c.name.charAt(0).toUpperCase())+'</span></div>';
+  var phones=c.phones.map(function(p){return '<div><span class="lbl">Call</span><a href="tel:'+p.replace(/[^0-9+]/g,'')+'">'+esc(p)+'</a></div>'}).join('');
+  var emails=c.emails.map(function(e){return '<div><span class="lbl">Email</span><a href="mailto:'+esc(e)+'">'+esc(e)+'</a></div>'}).join('');
+  return '<div class="card">'+logo+'<div class="card-body"><h3>'+esc(c.name)+'</h3>'+
+    '<span class="trade-badge">'+esc(c.trade)+'</span>'+
+    '<p class="desc">'+esc(c.description)+'</p>'+
+    '<div class="contact">'+phones+emails+'</div></div></div>';
+}
+
+function render(){
+  var list=ALL.filter(function(c){
+    return (!state.trade||c.trade===state.trade)&&matches(c,state.q);
+  });
+  list.sort(function(a,b){
+    if(a.trade!==b.trade)return TRADE_LIST.indexOf(a.trade)-TRADE_LIST.indexOf(b.trade);
+    return a.name.localeCompare(b.name);
+  });
+  document.getElementById('grid').innerHTML=list.map(card).join('');
+  document.getElementById('empty').style.display=list.length?'none':'block';
+  document.getElementById('meta').textContent=
+    list.length+(list.length===1?' company':' companies')+
+    (state.trade?' in '+state.trade:'')+(state.q?' matching "'+state.q+'"':'');
+}
+
+function renderChips(){
+  var trades=TRADE_LIST.filter(function(t){return ALL.some(function(c){return c.trade===t})});
+  var html='<button class="chip'+(state.trade===''?' active':'')+'" data-t="">All trades</button>';
+  html+=trades.map(function(t){
+    var n=ALL.filter(function(c){return c.trade===t}).length;
+    return '<button class="chip'+(state.trade===t?' active':'')+'" data-t="'+esc(t)+'">'+esc(t)+' ('+n+')</button>';
+  }).join('');
+  var el=document.getElementById('chips');
+  el.innerHTML=html;
+  el.querySelectorAll('.chip').forEach(function(b){
+    b.onclick=function(){state.trade=b.getAttribute('data-t');renderChips();render()};
+  });
+}
+
+var t;
+document.getElementById('q').addEventListener('input',function(e){
+  clearTimeout(t);
+  t=setTimeout(function(){state.q=e.target.value.trim();render()},120);
+});
+
+document.getElementById('footcount').textContent=ALL.length+' companies across '+TRADE_LIST.length+' trades';
+renderChips();
+render();
+</script>
+</body>
+</html>
