@@ -11,7 +11,7 @@
 <meta property="og:image" content="https://upstateny-trades.github.io/subcontractor-directory/preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Find trusted subcontractors for every trade across New York and New Jersey. Search by trade, concept or business name.">
-<link rel="stylesheet" href="styles.css?v=20261208f">
+<link rel="stylesheet" href="styles.css?v=20261208g">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -60,6 +60,7 @@
   <div class="notice ok" id="thanks" style="display:none">Thank you! Your company was sent to the admin for approval.</div>
   <div class="results-meta" id="meta"></div>
   <div class="grid" id="grid"></div>
+  <div class="showmore" id="morewrap" style="display:none"><button type="button" class="btn" id="morebtn">Show more</button></div>
   <div class="empty" id="empty" style="display:none">
     <h3>No matches</h3>
     <p>Try a different trade or concept, or <a href="add.html">add the company</a> yourself.</p>
@@ -118,7 +119,10 @@ function card(c){
     '<p class="desc">'+esc(c.description)+'</p>'+
     '<div class="contact">'+phones+emails+site+'</div></div></div>';
 }
-function render(){
+var BATCH=12,shown=BATCH;
+function render(){shown=BATCH;draw()}
+function showMore(){shown+=BATCH;draw()}
+function draw(){
   var list=ALL.filter(function(c){
     return (!state.trade||c.trade===state.trade)&&matches(c,state.q);
   });
@@ -131,18 +135,28 @@ function render(){
     var inArea=list.filter(function(c){return (c.areas||[]).indexOf(state.area)>=0});
     var rest=list.filter(function(c){return (c.areas||[]).indexOf(state.area)<0});
     listed=inArea.length;
-    html=inArea.map(card).join('');
-    if(rest.length)html+='<div class="area-divider">'+(inArea.length?'Companies below have not listed their service areas yet':'No companies have listed '+esc(state.area)+' yet. These companies have not listed their service areas:')+'</div>'+rest.map(card).join('');
+    var n=0;
+    html=inArea.slice(0,shown).map(card).join('');
+    n=Math.min(inArea.length,shown);
+    if(rest.length&&n<shown){
+      html+='<div class="area-divider">'+(inArea.length?'Companies below have not listed their service areas yet':'No companies have listed '+esc(state.area)+' yet. These companies have not listed their service areas:')+'</div>'+rest.slice(0,shown-n).map(card).join('');
+    }
   }else{
-    html=list.map(card).join('');
+    html=list.slice(0,shown).map(card).join('');
   }
+  var shownCount=Math.min(list.length,shown);
   document.getElementById('grid').innerHTML=html;
   document.getElementById('empty').style.display=list.length?'none':'block';
   document.getElementById('meta').textContent=
     list.length+(list.length===1?' company':' companies')+
     (state.trade?' in '+state.trade:'')+(state.q?' matching "'+state.q+'"':'')+
-    (state.area?' - '+listed+' listed for '+state.area:'');
+    (state.area?' - '+listed+' listed for '+state.area:'')+
+    (list.length>shownCount?' (showing '+shownCount+')':'');
+  var mw=document.getElementById('morewrap');
+  mw.style.display=list.length>shownCount?'block':'none';
+  document.getElementById('morebtn').textContent='Show more ('+(list.length-shownCount)+' left)';
 }
+document.getElementById('morebtn').onclick=showMore;
 
 function tIdx(t){var i=TRADE_LIST.indexOf(t);return i<0?TRADE_LIST.length:i}
 function renderChips(){
