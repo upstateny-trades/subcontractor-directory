@@ -21,9 +21,8 @@
     <h2>Company details</h2>
     <p class="sub">Fields marked * are required.</p>
 
-    <form id="addform" name="company-submissions" method="POST" data-netlify="true" netlify-honeypot="bot-field">
-      <input type="hidden" name="form-name" value="company-submissions">
-      <p style="display:none"><label>Do not fill: <input name="bot-field"></label></p>
+    <form id="addform" name="company-submissions">
+      <p style="display:none"><input id="bot" tabindex="-1" autocomplete="off"></p>
 
       <label for="name">Company name *</label>
       <input type="text" id="name" name="name" required>
@@ -49,7 +48,7 @@
 
       <div class="notice ok" id="okbox">Thank you! Your company was submitted and is waiting for admin approval. It will appear in the directory once approved.</div>
       <div class="notice err" id="errbox">Please fill in the company name and trade.</div>
-      <div class="notice info" id="localbox">This copy of the site is not connected to Netlify, so the submission was saved on this device for the admin to approve.</div>
+      <div class="notice err" id="sendfail">Sorry, we could not send it. Please check your internet connection and try again.</div>
 
       <div style="margin-top:20px"><button class="btn" type="submit">Submit for approval</button></div>
     </form>
@@ -59,7 +58,7 @@
 <div class="hazard"></div>
 <script src="data.js"></script>
 <script>
-var PENDING_KEY='scdir_pending_v1';
+var ADMIN_EMAIL='josephrap8932@gmail.com';
 var sel=document.getElementById('trade');
 sel.innerHTML='<option value="">Choose a trade...</option>'+TRADE_LIST.map(function(t){return '<option>'+t+'</option>'}).join('')+'<option>Other</option>';
 
@@ -82,12 +81,6 @@ document.getElementById('logo').addEventListener('change',function(e){
   r.readAsDataURL(f);
 });
 
-function saveLocal(rec){
-  var p=[]; try{p=JSON.parse(localStorage.getItem(PENDING_KEY))||[]}catch(e){}
-  rec.id='p'+Date.now(); rec.source='submission';
-  p.push(rec); localStorage.setItem(PENDING_KEY,JSON.stringify(p));
-}
-
 document.getElementById('addform').addEventListener('submit',function(e){
   e.preventDefault();
   var name=document.getElementById('name').value.trim();
@@ -103,22 +96,31 @@ document.getElementById('addform').addEventListener('submit',function(e){
     phones:document.getElementById('phones').value.split(',').map(function(s){return s.trim()}).filter(Boolean),
     logo:logoData
   };
-  saveLocal(rec);
-  // When deployed on Netlify, also send to Netlify Forms so submissions reach the dashboard.
-  try{
-    var body=new URLSearchParams();
-    body.append('form-name','company-submissions');
-    body.append('name',rec.name); body.append('trade',rec.trade);
-    body.append('description',rec.description);
-    body.append('emails',rec.emails.join(', ')); body.append('phones',rec.phones.join(', '));
-    fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()}).catch(function(){});
-  }catch(err){}
-  document.getElementById('okbox').style.display='block';
-  document.getElementById('localbox').style.display='block';
-  document.getElementById('addform').reset();
-  document.getElementById('logoPreview').style.display='none'; logoData=null;
-  window.scrollTo(0,0);
+  var btn=document.querySelector('#addform button[type=submit]');
+  btn.disabled=true; btn.textContent='Sending...';
+  document.getElementById('sendfail').style.display='none';
+  var fd=new FormData();
+  fd.append('_subject','New company for the directory: '+rec.name);
+  fd.append('_captcha','false'); fd.append('_template','table');
+  fd.append('Company name',rec.name); fd.append('Trade',rec.trade);
+  fd.append('Description',rec.description);
+  fd.append('Emails',rec.emails.join(', ')); fd.append('Phones',rec.phones.join(', '));
+  fd.append('Ready-to-add record',JSON.stringify({name:rec.name,trade:rec.trade,description:rec.description,keywords:rec.keywords,emails:rec.emails,phones:rec.phones,logo:null,source:'submission'}));
+  fd.append('_honey',document.getElementById('bot').value);
+  if(logoData){ try{ fd.append('attachment',dataURLtoBlob(logoData),'logo.jpg'); }catch(err){} }
+  fetch('https://formsubmit.co/ajax/'+ADMIN_EMAIL,{method:'POST',headers:{'Accept':'application/json'},body:fd})
+   .then(function(r){return r.json()})
+   .then(function(j){
+     if(!(j&&(j.success===true||j.success==='true')))throw new Error('fail');
+     document.getElementById('okbox').style.display='block';
+     document.getElementById('addform').reset();
+     document.getElementById('logoPreview').style.display='none'; logoData=null;
+     window.scrollTo(0,0);
+   })
+   .catch(function(){document.getElementById('sendfail').style.display='block'})
+   .then(function(){btn.disabled=false; btn.textContent='Submit for approval'});
 });
+function dataURLtoBlob(u){var p=u.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),n=b.length,a=new Uint8Array(n);while(n--)a[n]=b.charCodeAt(n);return new Blob([a],{type:m})}
 </script>
 </body>
 </html>
