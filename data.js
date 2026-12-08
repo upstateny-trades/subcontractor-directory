@@ -41,7 +41,8 @@ const DIRECTORY_DATA = [
    "fence@hershysfencing.com"
   ],
   "phones": [
-   "845-293-3623"
+   "845-293-3623",
+   "845-293-3620"
   ],
   "logo": null,
   "source": "directory"
@@ -1337,21 +1338,6 @@ const DIRECTORY_DATA = [
   ],
   "phones": [
    "845-507-0101"
-  ],
-  "logo": null,
-  "source": "directory"
- },
- {
-  "id": "d90",
-  "name": "Hershy's Fencing",
-  "trade": "Fencing",
-  "description": "Gates, fencing and railings: supply and installation.",
-  "keywords": "gate gates fence fencing railing privacy white pvc",
-  "emails": [
-   "fence@hershysfencing.com"
-  ],
-  "phones": [
-   "845-293-3620"
   ],
   "logo": null,
   "source": "directory"
