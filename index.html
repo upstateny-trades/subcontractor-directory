@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Upstate NY Subcontractor Directory</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Upstate NY Subcontractor Directory">
+<meta property="og:description" content="Find trusted subcontractors for every trade in Monsey, Monroe and Upstate New York. Search by trade, concept or business name.">
+<meta property="og:url" content="https://josephrap8932-hue.github.io/subcontractor-directory/">
+<meta property="og:image" content="https://josephrap8932-hue.github.io/subcontractor-directory/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Find trusted subcontractors for every trade in Monsey, Monroe and Upstate New York. Search by trade, concept or business name.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -81,7 +88,8 @@ function card(c){
     ?'<div class="logo-box"><img src="'+c.logo+'" alt=""></div>'
     :'<div class="logo-box"><span class="initial">'+esc(c.name.charAt(0).toUpperCase())+'</span></div>';
   var phones=c.phones.map(function(p){
-    var num=p.replace(/[^0-9+]/g,'');
+    var base=p.replace(/\s*(ext\.?|extension|x)\s*\d+\s*$/i,'');
+    var num=base.replace(/[^0-9+]/g,'');
     var wa=num.replace(/[^0-9]/g,''); if(wa.length===10)wa='1'+wa;
     return '<div><span class="lbl">Call</span><a href="tel:'+esc(num)+'" class="phone-link">'+esc(p)+'</a>'+
       '<span class="phone-menu"><a href="tel:'+esc(num)+'">Call</a> &middot; <a href="sms:'+esc(num)+'">Text</a> &middot; <a href="https://wa.me/'+wa+'" target="_blank" rel="noopener">WhatsApp</a></span></div>';

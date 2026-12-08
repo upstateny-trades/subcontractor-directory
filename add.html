@@ -34,12 +34,12 @@
       <textarea id="description" name="description" rows="2" placeholder="What you do, in one or two sentences"></textarea>
       <div class="hint">Helps people find you when they search by concept. Leave blank to use the standard trade description.</div>
 
-      <label for="emails">Email(s)</label>
-      <input type="text" id="emails" name="emails" placeholder="office@yourcompany.com, sales@yourcompany.com">
+      <label for="emails">Email(s) *</label>
+      <input type="text" id="emails" name="emails" placeholder="office@yourcompany.com, sales@yourcompany.com" required>
       <div class="hint">Separate several with commas.</div>
 
-      <label for="phones">Phone(s)</label>
-      <input type="text" id="phones" name="phones" placeholder="845-555-1234">
+      <label for="phones">Phone(s) *</label>
+      <input type="text" id="phones" name="phones" placeholder="845-555-1234" required>
 
       <label for="website">Website</label>
       <input type="text" id="website" name="website" placeholder="https://yourcompany.com">
@@ -51,7 +51,7 @@
       <img id="logoPreview" class="logo-preview" alt="Logo preview">
 
       <div class="notice ok" id="okbox">Thank you! Your company was submitted and is waiting for admin approval. Taking you back to the directory...</div>
-      <div class="notice err" id="errbox">Please fill in the company name and trade.</div>
+      <div class="notice err" id="errbox">Please fill in the company name, trade, at least one phone number and at least one email.</div>
       <div class="notice err" id="sendfail">Sorry, we could not send it. Please check your internet connection and try again.</div>
 
       <div style="margin-top:20px"><button class="btn" type="submit">Submit for approval</button></div>
@@ -89,7 +89,9 @@ document.getElementById('addform').addEventListener('submit',function(e){
   e.preventDefault();
   var name=document.getElementById('name').value.trim();
   var trade=document.getElementById('trade').value;
-  if(!name||!trade){document.getElementById('errbox').style.display='block';return}
+  var phonesOk=document.getElementById('phones').value.split(',').some(function(s){return s.trim()});
+  var emailsOk=document.getElementById('emails').value.split(',').some(function(s){return s.trim()});
+  if(!name||!trade||!phonesOk||!emailsOk){document.getElementById('errbox').style.display='block';return}
   document.getElementById('errbox').style.display='none';
   var info=TRADE_INFO[trade]||{};
   var rec={

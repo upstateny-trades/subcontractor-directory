@@ -34,9 +34,9 @@ const DIRECTORY_DATA = [
  {
   "id": "d3",
   "name": "Hershy's Fencing & Railings",
-  "trade": "Gates",
+  "trade": "Fencing",
   "description": "Gates, fencing and railings: supply and installation.",
-  "keywords": "gate fence fencing railing privacy",
+  "keywords": "gate gates fence fencing railing privacy white pvc",
   "emails": [
    "fence@hershysfencing.com"
   ],
@@ -49,9 +49,9 @@ const DIRECTORY_DATA = [
  {
   "id": "d4",
   "name": "Greatgate Fencing Inc",
-  "trade": "Gates",
+  "trade": "Fencing",
   "description": "Gates, fencing and railings: supply and installation.",
-  "keywords": "gate fence fencing railing privacy",
+  "keywords": "gate gates fence fencing railing privacy white pvc",
   "emails": [
    "greatgatefencing@gmail.com"
   ],
@@ -1047,8 +1047,8 @@ const DIRECTORY_DATA = [
   "id": "d70",
   "name": "KJ Tiles",
   "trade": "Tiles",
-  "description": "Tile supplier: floor, wall and bathroom tile.",
-  "keywords": "tiles tile supplier ceramic porcelain marble store",
+  "description": "Tile supply and installation: floor, wall, bathroom and kitchen tile.",
+  "keywords": "tiles tile supplier ceramic porcelain marble store installation installer backsplash",
   "emails": [
    "estimate@kjtilesco.com",
    "sales@kjtilesco.com"
@@ -1063,8 +1063,8 @@ const DIRECTORY_DATA = [
   "id": "d71",
   "name": "US Tiles",
   "trade": "Tiles",
-  "description": "Tile supplier: floor, wall and bathroom tile.",
-  "keywords": "tiles tile supplier ceramic porcelain marble store",
+  "description": "Tile supply and installation: floor, wall, bathroom and kitchen tile.",
+  "keywords": "tiles tile supplier ceramic porcelain marble store installation installer backsplash",
   "emails": [
    "office@ustiles.com",
    "estimating@ustiles.com"
@@ -1078,9 +1078,9 @@ const DIRECTORY_DATA = [
  {
   "id": "d72",
   "name": "Instile",
-  "trade": "Tile Installation",
-  "description": "Tile installation: bathrooms, kitchens, floors and walls.",
-  "keywords": "tile installation installer bathroom kitchen backsplash",
+  "trade": "Tiles",
+  "description": "Tile supply and installation: floor, wall, bathroom and kitchen tile.",
+  "keywords": "tiles tile supplier ceramic porcelain marble store installation installer backsplash",
   "emails": [
    "estimates@instileusa.com",
    "office@instileusa.com"
@@ -1092,9 +1092,9 @@ const DIRECTORY_DATA = [
  {
   "id": "d73",
   "name": "Tile Masters USA",
-  "trade": "Tile Installation",
-  "description": "Tile installation: bathrooms, kitchens, floors and walls.",
-  "keywords": "tile installation installer bathroom kitchen backsplash",
+  "trade": "Tiles",
+  "description": "Tile supply and installation: floor, wall, bathroom and kitchen tile.",
+  "keywords": "tiles tile supplier ceramic porcelain marble store installation installer backsplash",
   "emails": [
    "info@tilemastersusa.com"
   ],
@@ -1345,8 +1345,8 @@ const DIRECTORY_DATA = [
   "id": "d90",
   "name": "Hershy's Fencing",
   "trade": "Fencing",
-  "description": "Privacy fence supply and installation.",
-  "keywords": "fence fencing privacy white pvc gate",
+  "description": "Gates, fencing and railings: supply and installation.",
+  "keywords": "gate gates fence fencing railing privacy white pvc",
   "emails": [
    "fence@hershysfencing.com"
   ],
@@ -1473,7 +1473,7 @@ const DIRECTORY_DATA = [
   "source": "submission",
   "id": "d98"
  }
-];const TRADE_LIST = ["Contractors", "Plans", "Permits & Expediting", "Gates", "Containers", "Excavation", "Concrete", "Waterproofing", "Framing", "Lumber", "Stairs", "Windows", "Doors", "Roofing & Siding", "Plumbing", "Electric", "HVAC", "Sprinklers", "Low Voltage", "Insulation", "Gutters", "Stucco", "Sheetrock", "Flooring", "Tiles", "Tile Installation", "Trim", "Painting", "Kitchens", "Decks", "Paving", "Landscaping", "Sidewalks", "Signs", "Fencing", "Locksmith", "Cleaning"];
+];const TRADE_LIST = ["Contractors", "Plans", "Permits & Expediting", "Fencing", "Containers", "Excavation", "Concrete", "Waterproofing", "Framing", "Lumber", "Stairs", "Windows", "Doors", "Roofing & Siding", "Plumbing", "Electric", "HVAC", "Sprinklers", "Low Voltage", "Insulation", "Gutters", "Stucco", "Sheetrock", "Flooring", "Tiles", "Trim", "Painting", "Kitchens", "Decks", "Paving", "Landscaping", "Sidewalks", "Signs", "Locksmith", "Cleaning"];
 const TRADE_INFO = {
  "Contractors": {
   "description": "General contracting: managing and running the whole job from start to finish.",
@@ -1486,10 +1486,6 @@ const TRADE_INFO = {
  "Permits & Expediting": {
   "description": "Permit expediting: filing, tracking and pulling building permits with the town and building department.",
   "keywords": "permits expediting building department variance town approvals"
- },
- "Gates": {
-  "description": "Gates, fencing and railings: supply and installation.",
-  "keywords": "gate fence fencing railing privacy"
  },
  "Containers": {
   "description": "Dumpster and container rental, carting and demolition debris removal for job sites.",
@@ -1572,12 +1568,8 @@ const TRADE_INFO = {
   "keywords": "flooring floors hardwood wood refinishing installation"
  },
  "Tiles": {
-  "description": "Tile supplier: floor, wall and bathroom tile.",
-  "keywords": "tiles tile supplier ceramic porcelain marble store"
- },
- "Tile Installation": {
-  "description": "Tile installation: bathrooms, kitchens, floors and walls.",
-  "keywords": "tile installation installer bathroom kitchen backsplash"
+  "description": "Tile supply and installation: floor, wall, bathroom and kitchen tile.",
+  "keywords": "tiles tile supplier ceramic porcelain marble store installation installer backsplash"
  },
  "Trim": {
   "description": "Finish carpentry and trim: moldings, casings, baseboards and doors.",
@@ -1612,8 +1604,8 @@ const TRADE_INFO = {
   "keywords": "sign signs signage house number print"
  },
  "Fencing": {
-  "description": "Privacy fence supply and installation.",
-  "keywords": "fence fencing privacy white pvc gate"
+  "description": "Gates, fencing and railings: supply and installation.",
+  "keywords": "gate gates fence fencing railing privacy white pvc"
  },
  "Locksmith": {
   "description": "Locksmith: locks, keys, lockouts and hardware.",
