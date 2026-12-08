@@ -74,7 +74,7 @@ var state={q:'',trade:''};
 
 function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 
-function haystack(c){return (c.name+' '+c.trade+' '+c.description+' '+(c.keywords||'')).toLowerCase()}
+function haystack(c){return (c.name+' '+c.trade+' '+c.description+' '+(c.keywords||'')+' '+(c.area||'')).toLowerCase()}
 
 function matches(c,q){
   if(!q)return true;
@@ -82,6 +82,9 @@ function matches(c,q){
   return q.toLowerCase().split(/\s+/).every(function(w){return h.indexOf(w)!==-1});
 }
 
+var IC_CALL='<svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z"/></svg>';
+var IC_SMS='<svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H8l-5 4V5a2 2 0 011-2z"/></svg>';
+var IC_WA='<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2.5a9.5 9.5 0 00-8.2 14.3L2.5 21.5l4.8-1.250A9.500 9.500 0 1012 2.500z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path transform="translate(6.2 6.2) scale(.5)" fill="#fff" d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z"/></svg>';
 var MAIL_BODY=encodeURIComponent('Hi, I got your information from the Upstate NY Subcontractor Directory website.');
 function card(c){
   var logo=c.logo
@@ -91,26 +94,20 @@ function card(c){
     var base=p.replace(/\s*(ext\.?|extension|x)\s*\d+\s*$/i,'');
     var num=base.replace(/[^0-9+]/g,'');
     var wa=num.replace(/[^0-9]/g,''); if(wa.length===10)wa='1'+wa;
-    return '<div><span class="lbl">Call</span><a href="tel:'+esc(num)+'" class="phone-link">'+esc(p)+'</a>'+
-      '<span class="phone-menu"><a href="tel:'+esc(num)+'">Call</a> &middot; <a href="sms:'+esc(num)+'">Text</a> &middot; <a href="https://wa.me/'+wa+'" target="_blank" rel="noopener">WhatsApp</a></span></div>';
+    return '<div class="prow"><a href="tel:'+esc(num)+'" class="phone-link">'+esc(p)+'</a>'+
+      '<span class="pbtns">'+
+      '<a class="pb call" href="tel:'+esc(num)+'" aria-label="Call '+esc(p)+'" title="Call">'+IC_CALL+'<span>Call</span></a>'+
+      '<a class="pb sms" href="sms:'+esc(num)+'" aria-label="Text '+esc(p)+'" title="Text">'+IC_SMS+'<span>Text</span></a>'+
+      '<a class="pb wa" href="https://wa.me/'+wa+'" target="_blank" rel="noopener" aria-label="WhatsApp '+esc(p)+'" title="WhatsApp">'+IC_WA+'<span>WhatsApp</span></a>'+
+      '</span></div>';
   }).join('');
   var emails=c.emails.map(function(e){return '<div><span class="lbl">Email</span><a href="mailto:'+esc(e)+'?subject='+encodeURIComponent('Work inquiry from the directory')+'&body='+MAIL_BODY+'">'+esc(e)+'</a></div>'}).join('');
   var site=c.website?'<div><span class="lbl">Web</span><a href="'+esc(c.website)+'" target="_blank" rel="noopener">'+esc(c.website.replace(/^https?:\/\//,''))+'</a></div>':'';
   return '<div class="card">'+logo+'<div class="card-body"><h3>'+esc(c.name)+'</h3>'+
-    '<span class="trade-badge">'+esc(c.trade)+'</span>'+
+    '<span class="trade-badge">'+esc(c.trade)+'</span>'+(c.insured?'<span class="ins-badge">&#10003; Licensed &amp; insured</span>':'')+(c.area?'<div class="area-line">Area: '+esc(c.area)+'</div>':'')+
     '<p class="desc">'+esc(c.description)+'</p>'+
     '<div class="contact">'+phones+emails+site+'</div></div></div>';
 }
-document.addEventListener('click',function(e){
-  var a=e.target.closest('.phone-link');
-  if(!a)return;
-  e.preventDefault();
-  var m=a.parentNode.querySelector('.phone-menu');
-  var open=m.style.display==='inline';
-  document.querySelectorAll('.phone-menu').forEach(function(x){x.style.display='none'});
-  if(!open)m.style.display='inline';
-});
-
 function render(){
   var list=ALL.filter(function(c){
     return (!state.trade||c.trade===state.trade)&&matches(c,state.q);

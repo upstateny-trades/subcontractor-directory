@@ -59,6 +59,8 @@
       <div class="hint">Extra words that help people find this company in search.</div>
       <label for="e_emails">Email(s)</label><input type="text" id="e_emails" placeholder="a@x.com, b@x.com">
       <label for="e_phones">Phone(s)</label><input type="text" id="e_phones" placeholder="845-555-1234, 845-555-9999">
+      <label for="e_area">Town / area</label><input type="text" id="e_area" placeholder="Monsey, Monroe...">
+      <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="e_insured" style="width:22px;height:22px"> Licensed &amp; insured</label>
       <label for="e_website">Website</label><input type="text" id="e_website" placeholder="https://yourcompany.com">
       <label for="e_logo">Logo / image</label>
       <input type="file" id="e_logo" accept="image/*">
@@ -99,7 +101,7 @@ function msg(t,err){var o=$('msgok'),e=$('msgerr');o.style.display=e.style.displ
 
 function itemHtml(c){
   var logo=c.logo?'<div class="logo-box"><img src="'+c.logo+'" alt=""></div>':'<div class="logo-box"><span class="initial">'+esc(c.name.charAt(0).toUpperCase())+'</span></div>';
-  return '<div class="admin-item">'+logo+'<div class="grow"><h3>'+esc(c.name)+'</h3><span class="trade-badge">'+esc(c.trade)+'</span>'+
+  return '<div class="admin-item">'+logo+'<div class="grow"><h3>'+esc(c.name)+'</h3><span class="trade-badge">'+esc(c.trade)+'</span>'+(c.insured?' <span class="ins-badge">Licensed &amp; insured</span>':'')+(c.area?' <span class="area-line">'+esc(c.area)+'</span>':'')+
     '<div class="contact">'+(c.phones||[]).map(function(p){return '<div><span class="lbl">Call</span>'+esc(p)+'</div>'}).join('')+
     (c.emails||[]).map(function(e){return '<div><span class="lbl">Email</span>'+esc(e)+'</div>'}).join('')+
     (c.website?'<div><span class="lbl">Web</span>'+esc(c.website)+'</div>':'')+'</div></div>'+
@@ -124,7 +126,7 @@ function normRec(r){
     description:String(r.description||''),keywords:String(r.keywords||''),
     emails:[].concat(r.emails||[]).map(function(x){return String(x).trim()}).filter(Boolean),
     phones:[].concat(r.phones||[]).map(function(x){return String(x).trim()}).filter(Boolean),
-    website:normUrl(r.website),
+    website:normUrl(r.website),area:String(r.area||'').trim(),insured:!!r.insured,
     logo:(typeof r.logo==='string'&&r.logo.indexOf('data:image/')===0)?r.logo:null};
 }
 $('p_load').onclick=function(){
@@ -175,7 +177,7 @@ function editPend(i){
   $('e_trade').value=c.trade||'Other';
   $('e_name').value=c.name; $('e_desc').value=c.description||''; $('e_keys').value=c.keywords||'';
   $('e_emails').value=(c.emails||[]).join(', '); $('e_phones').value=(c.phones||[]).join(', ');
-  $('e_website').value=c.website||'';
+  $('e_website').value=c.website||''; $('e_area').value=c.area||''; $('e_insured').checked=!!c.insured;
   showPreview();
 }
 
@@ -188,7 +190,7 @@ function openEditor(id){
   $('e_trade').innerHTML='<option value="">Choose a trade...</option>'+TRADE_LIST.map(function(t){return '<option'+(t===c.trade?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'<option'+(c.trade==='Other'?' selected':'')+'>Other</option>';
   $('e_name').value=c.name; $('e_desc').value=c.description||''; $('e_keys').value=c.keywords||'';
   $('e_emails').value=(c.emails||[]).join(', '); $('e_phones').value=(c.phones||[]).join(', ');
-  $('e_website').value=c.website||'';
+  $('e_website').value=c.website||''; $('e_area').value=c.area||''; $('e_insured').checked=!!c.insured;
   $('e_logo').value=''; showPreview();
   $('e_delete').style.display=id?'inline-block':'none';
   $('editor').style.display='block'; msg('');
@@ -216,7 +218,7 @@ $('e_save').onclick=function(){
   var rec={id:editId||('n'+Date.now()),name:name,trade:trade,
     description:$('e_desc').value.trim()||info.description||'',
     keywords:$('e_keys').value.trim()||info.keywords||'',
-    emails:splitList($('e_emails').value),phones:splitList($('e_phones').value),website:normUrl($('e_website').value),logo:editLogo,source:'directory'};
+    emails:splitList($('e_emails').value),phones:splitList($('e_phones').value),website:normUrl($('e_website').value),area:$('e_area').value.trim(),insured:$('e_insured').checked,logo:editLogo,source:'directory'};
   var ch=getCh();
   if(editPendIdx!=null){
     rec.source='submission';

@@ -104,3 +104,19 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
 .fopt{display:block;width:100%;text-align:left;background:transparent;color:#e5e7eb;border:none;border-radius:6px;padding:10px 12px;font:inherit;font-size:15px;cursor:pointer}
 .fopt:hover{background:#4a505a}
 .fopt.active{background:var(--orange);color:#fff}
+
+/* phone action buttons */
+.prow{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:4px 0}
+.contact .phone-link{font-size:1rem;font-weight:700;white-space:nowrap}
+.pbtns{display:inline-flex;gap:8px}
+.contact a.pb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;padding:0 12px;border-radius:8px;color:#fff;font-size:.8rem;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.25);text-decoration:none}
+.contact a.pb:hover{color:#fff;filter:brightness(1.1)}
+.pb.call{background:var(--orange)}
+.pb.sms{background:#3b82f6}
+.pb.wa{background:#25D366}
+.pb span{display:none}
+@media(max-width:380px){.contact a.pb{min-width:42px;padding:0 10px}}
+.pbtns{flex-wrap:wrap}
+
+.ins-badge{display:inline-block;background:#e3f6e8;color:#14753a;font-size:.7rem;font-weight:800;border-radius:4px;padding:2px 8px;margin:0 0 6px 6px;vertical-align:top}
+.area-line{font-size:.82rem;font-weight:600;color:var(--steel);margin:0 0 6px}

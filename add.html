@@ -41,6 +41,13 @@
       <label for="phones">Phone(s) *</label>
       <input type="text" id="phones" name="phones" placeholder="845-555-1234" required>
 
+      <label for="area">Town / area</label>
+      <input type="text" id="area" name="area" placeholder="Monsey, Monroe, Spring Valley...">
+      <div class="hint">Optional. Where you work or are based. People can search by it.</div>
+
+      <label style="display:flex;align-items:center;gap:10px;font-weight:700;margin-top:16px"><input type="checkbox" id="insured" style="width:22px;height:22px"> Licensed &amp; insured</label>
+      <div class="hint">Optional. Tick only if it is true. Shown as a badge on your listing.</div>
+
       <label for="website">Website</label>
       <input type="text" id="website" name="website" placeholder="https://yourcompany.com">
       <div class="hint">Optional.</div>
@@ -101,12 +108,14 @@ document.getElementById('addform').addEventListener('submit',function(e){
     emails:document.getElementById('emails').value.split(',').map(function(s){return s.trim()}).filter(Boolean),
     phones:document.getElementById('phones').value.split(',').map(function(s){return s.trim()}).filter(Boolean),
     website:normUrl(document.getElementById('website').value),
+    area:document.getElementById('area').value.trim(),
+    insured:document.getElementById('insured').checked,
     logo:logoData
   };
   var btn=document.querySelector('#addform button[type=submit]');
   btn.disabled=true; btn.textContent='Sending...';
   document.getElementById('sendfail').style.display='none';
-  var rec2={name:rec.name,trade:rec.trade,description:rec.description,keywords:rec.keywords,emails:rec.emails,phones:rec.phones,website:rec.website,logo:rec.logo,source:'submission'};
+  var rec2={name:rec.name,trade:rec.trade,description:rec.description,keywords:rec.keywords,emails:rec.emails,phones:rec.phones,website:rec.website,area:rec.area,insured:rec.insured,logo:rec.logo,source:'submission'};
   var payload={
     access_key:WEB3FORMS_KEY,
     subject:'New company for the directory: '+rec.name,
@@ -115,6 +124,8 @@ document.getElementById('addform').addEventListener('submit',function(e){
     'Company name':rec.name, 'Trade':rec.trade, 'Description':rec.description,
     'Emails':rec.emails.join(', '), 'Phones':rec.phones.join(', '),
     'Website':rec.website,
+    'Town / area':rec.area,
+    'Licensed & insured':rec.insured?'yes (self-declared)':'no',
     'Has logo':rec.logo?'yes (included in the record below)':'no',
     'Ready-to-add record':JSON.stringify(rec2)
   };
