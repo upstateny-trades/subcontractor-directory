@@ -67,7 +67,8 @@
 </main>
 <footer class="site"><a href="index.html">Back to the directory</a></footer>
 <div class="hazard"></div>
-<script src="data.js?v=20261208a"></script>
+<script src="config.js?v=20261208b"></script>
+<script src="data.js?v=20261208b"></script>
 <script>
 var WEB3FORMS_KEY='2fdb1ce0-6199-4e01-9eb3-e44187e36e8b';
 var sel=document.getElementById('trade');
@@ -100,6 +101,7 @@ document.getElementById('addform').addEventListener('submit',function(e){
   var emailsOk=document.getElementById('emails').value.split(',').some(function(s){return s.trim()});
   if(!name||!trade||!phonesOk||!emailsOk){document.getElementById('errbox').style.display='block';return}
   document.getElementById('errbox').style.display='none';
+  if(document.getElementById('bot').checked){document.getElementById('okbox').style.display='block';document.getElementById('addform').style.display='none';return}
   var info=TRADE_INFO[trade]||{};
   var rec={
     name:name, trade:trade,
@@ -116,23 +118,15 @@ document.getElementById('addform').addEventListener('submit',function(e){
   btn.disabled=true; btn.textContent='Sending...';
   document.getElementById('sendfail').style.display='none';
   var rec2={name:rec.name,trade:rec.trade,description:rec.description,keywords:rec.keywords,emails:rec.emails,phones:rec.phones,website:rec.website,area:rec.area,insured:rec.insured,logo:rec.logo,source:'submission'};
-  var payload={
-    access_key:WEB3FORMS_KEY,
-    subject:'New company for the directory: '+rec.name,
-    from_name:'Subcontractor Directory',
-    botcheck:document.getElementById('bot').checked?'1':'',
-    'Company name':rec.name, 'Trade':rec.trade, 'Description':rec.description,
-    'Emails':rec.emails.join(', '), 'Phones':rec.phones.join(', '),
-    'Website':rec.website,
-    'Town / area':rec.area,
-    'Licensed & insured':rec.insured?'yes (self-declared)':'no',
-    'Has logo':rec.logo?'yes (included in the record below)':'no',
-    'Ready-to-add record':JSON.stringify(rec2)
-  };
-  fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)})
-   .then(function(r){return r.json()})
-   .then(function(j){
-     if(!(j&&j.success))throw new Error('fail');
+  fetch(SUPABASE_URL+'/rest/v1/companies',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Prefer:'return=minimal'},body:JSON.stringify({data:rec2,status:'pending'})})
+   .then(function(r){if(!r.ok)throw new Error('fail')})
+   .then(function(){
+     // Best effort heads-up email. The submission itself is already saved on the server.
+     try{fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({
+       access_key:WEB3FORMS_KEY,subject:'New company waiting for approval: '+rec.name,from_name:'Subcontractor Directory',
+       botcheck:document.getElementById('bot').checked?'1':'',
+       'Message':'A new company was submitted and is waiting for your approval. Open the admin page, log in, and approve or reject it under Pending approvals.',
+       'Company name':rec.name,'Trade':rec.trade})}).catch(function(){})}catch(e){}
      try{sessionStorage.setItem('scdir_thanks','1')}catch(e){}
      document.getElementById('okbox').style.display='block';
      document.getElementById('addform').style.display='none';

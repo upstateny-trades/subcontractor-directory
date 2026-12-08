@@ -60,16 +60,10 @@
   <span id="footcount"></span> &bull; <a href="add.html">Add your company</a> &bull; <a href="admin.html">Admin</a>
 </footer>
 <div class="hazard"></div>
-<script src="data.js?v=20261208a"></script>
+<script src="config.js?v=20261208b"></script>
+<script src="data.js?v=20261208b"></script>
 <script>
-var CHANGES_KEY='scdir_changes_v2';
-function applyChanges(base){
-  var ch={edits:{},deleted:[],added:[]};
-  try{var x=JSON.parse(localStorage.getItem(CHANGES_KEY));if(x)ch=x}catch(e){}
-  return base.filter(function(c){return (ch.deleted||[]).indexOf(c.id)<0})
-    .map(function(c){return (ch.edits||{})[c.id]||c}).concat(ch.added||[]);
-}
-var ALL=applyChanges(DIRECTORY_DATA);
+var ALL=DIRECTORY_DATA.slice();
 var state={q:'',trade:''};
 
 function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -170,6 +164,15 @@ document.getElementById('q').addEventListener('input',function(e){
 document.getElementById('footcount').textContent=ALL.length+' companies across '+TRADE_LIST.length+' trades';
 renderChips();
 render();
+// Live list from the server (approved companies). If it cannot be reached, the built-in list above stays.
+fetch(SUPABASE_URL+'/rest/v1/companies?select=id,data,sort,created_at&status=eq.approved&order=sort.asc.nullslast,created_at.asc&limit=2000',{headers:{apikey:SUPABASE_KEY}})
+ .then(function(r){if(!r.ok)throw 0;return r.json()})
+ .then(function(rows){
+   if(!Array.isArray(rows)||!rows.length)return;
+   ALL=rows.map(rowToCompany).filter(function(c){return c.name});
+   document.getElementById('footcount').textContent=ALL.length+' companies across '+TRADE_LIST.length+' trades';
+   renderChips();render();
+ }).catch(function(){});
 try{if(sessionStorage.getItem('scdir_thanks')){sessionStorage.removeItem('scdir_thanks');document.getElementById('thanks').style.display='block'}}catch(e){}
 </script>
 </body>

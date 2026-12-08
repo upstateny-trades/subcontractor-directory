@@ -19,22 +19,20 @@
 <main>
   <div class="form-wrap" id="gate">
     <h2>Admin login</h2>
-    <p class="sub">Enter the admin password.</p>
+    <p class="sub">Sign in with the admin email and password.</p>
+    <label for="em">Email</label>
+    <input type="email" id="em" autocomplete="username">
     <label for="pw">Password</label>
     <input type="password" id="pw" autocomplete="current-password">
-    <div class="notice err" id="badpw">Wrong password.</div>
+    <div class="notice err" id="badpw">Wrong email or password.</div>
     <div style="margin-top:18px"><button class="btn" id="login">Log in</button></div>
   </div>
 
   <div id="panel" style="display:none">
-    <div class="notice info" id="howto" style="display:block">Your edits show on this browser right away. To make them show for every visitor, tap <b>Send changes to publish</b>. That emails them to you, and the assistant puts them on the live site.</div>
+    <div class="notice info" id="howto" style="display:block">Changes here go live for everyone right away. New companies from the Add form wait under <b>Pending approvals</b> until you approve them.</div>
 
     <div class="form-wrap" id="pendingBox" style="margin-top:0">
       <h2>Pending approvals</h2>
-      <p class="sub">When someone fills in the Add your company form, you get an email with a <b>Ready-to-add record</b>. Copy the whole record from the email (it starts with <b>{</b> and ends with <b>}</b>) and paste it here.</p>
-      <textarea id="p_paste" rows="3" placeholder="Paste the record from the email here"></textarea>
-      <div style="margin-top:10px"><button class="btn small" id="p_load">Load submission</button></div>
-      <div class="notice err" id="p_err">That does not look like a submission record. In the email, copy the whole Ready-to-add record, starting with { and ending with }.</div>
       <div id="pendingList"></div>
     </div>
 
@@ -42,9 +40,7 @@
       <strong id="changeCount"></strong>
       <span style="flex:1"></span>
       <button class="btn small" id="addBtn">+ Add company</button>
-      <button class="btn small" id="publishBtn">Send changes to publish</button>
-      <button class="btn small ghost" id="dlBtn" style="color:var(--ink);border-color:var(--line)">Download data.js</button>
-      <button class="btn small ghost" id="resetBtn" style="color:var(--ink);border-color:var(--line)">Undo my changes</button>
+      <button class="btn small ghost" id="refreshBtn" style="color:var(--ink);border-color:var(--line)">Refresh</button>
       <button class="btn small ghost" id="logout" style="color:var(--ink);border-color:var(--line)">Log out</button>
     </div>
     <div class="notice ok" id="msgok"></div>
@@ -80,119 +76,109 @@
 </main>
 <footer class="site"><a href="index.html">Back to the directory</a></footer>
 <div class="hazard"></div>
-<script src="data.js?v=20261208a"></script>
+<script src="config.js?v=20261208b"></script>
+<script src="data.js?v=20261208b"></script>
 <script>
-// Basic browser-side lock, not real security.
-var ADMIN_PASSWORD='monsey2026';
-var WEB3FORMS_KEY='2fdb1ce0-6199-4e01-9eb3-e44187e36e8b';
-var CHANGES_KEY='scdir_changes_v2';
-var SESSION_KEY='scdir_admin_session';
+var AUTH_KEY='scdir_admin_auth_v2';
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-
-function getCh(){var ch={edits:{},deleted:[],added:[]};try{var x=JSON.parse(localStorage.getItem(CHANGES_KEY));if(x){ch.edits=x.edits||{};ch.deleted=x.deleted||[];ch.added=x.added||[]}}catch(e){}return ch}
-function setCh(ch){try{localStorage.setItem(CHANGES_KEY,JSON.stringify(ch))}catch(e){msg('Could not save: the image may be too big. Try a smaller image.',true);return false}return true}
-function current(){
-  var ch=getCh();
-  return DIRECTORY_DATA.filter(function(c){return ch.deleted.indexOf(c.id)<0})
-    .map(function(c){return ch.edits[c.id]||c}).concat(ch.added);
-}
 function msg(t,err){var o=$('msgok'),e=$('msgerr');o.style.display=e.style.display='none';if(!t)return;var x=err?e:o;x.textContent=t;x.style.display='block'}
+function normUrl(u){u=String(u||'').trim();if(u&&!/^https?:\/\//i.test(u))u='https://'+u;return u}
+function splitList(v){return v.split(',').map(function(s){return s.trim()}).filter(Boolean)}
 
+/* ---- server login (the password is checked on the server, never in this page) ---- */
+var auth=null;
+try{auth=JSON.parse(localStorage.getItem(AUTH_KEY))}catch(e){}
+function saveAuth(a){auth=a;if(a)localStorage.setItem(AUTH_KEY,JSON.stringify(a));else localStorage.removeItem(AUTH_KEY)}
+function authFrom(j){return{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+((j.expires_in||3600)-60)*1000}}
+function signIn(email,pw){
+  return fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY},body:JSON.stringify({email:email,password:pw})})
+   .then(function(r){return r.json().then(function(j){if(!r.ok||!j.access_token)throw new Error('bad');return j})})
+   .then(function(j){saveAuth(authFrom(j))});
+}
+function refresh(){
+  if(!auth||!auth.refresh_token)return Promise.reject(new Error('none'));
+  return fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY},body:JSON.stringify({refresh_token:auth.refresh_token})})
+   .then(function(r){return r.json().then(function(j){if(!r.ok||!j.access_token)throw new Error('expired');return j})})
+   .then(function(j){saveAuth(authFrom(j))});
+}
+function logoutNow(){saveAuth(null);location.reload()}
+function api(path,opts,retried){
+  opts=opts||{};
+  var pre=(auth&&auth.expires_at<Date.now())?refresh():Promise.resolve();
+  return pre.then(function(){
+    var h=Object.assign({apikey:SUPABASE_KEY,Authorization:'Bearer '+(auth&&auth.access_token)},opts.headers||{});
+    return fetch(SUPABASE_URL+'/rest/v1/'+path,{method:opts.method||'GET',headers:h,body:opts.body});
+  }).then(function(r){
+    if(r.status===401&&!retried){return refresh().then(function(){return api(path,opts,true)})}
+    if(!r.ok)return r.text().then(function(t){throw new Error(t||r.status)});
+    return r.status===204?null:r.text().then(function(t){return t?JSON.parse(t):null});
+  });
+}
+
+/* ---- data ---- */
+var ROWS=[];
+function recOf(r){var c=rowToCompany(r);return c}
+function approved(){return ROWS.filter(function(r){return r.status==='approved'}).map(recOf)}
+function pending(){return ROWS.filter(function(r){return r.status==='pending'}).map(recOf)}
+function load(){
+  return api('companies?select=id,data,status,sort,created_at&status=in.(approved,pending)&order=created_at.asc&limit=2000').then(function(rows){ROWS=rows||[];renderPending();renderList()})
+   .catch(function(e){msg('Could not load. Check your connection, or log in again.',true)});
+}
+function toData(rec){var d=Object.assign({},rec);delete d.id;return d}
+
+function logoBox(c){return c.logo?'<div class="logo-box"><img src="'+c.logo+'" alt=""></div>':'<div class="logo-box"><span class="initial">'+esc(c.name.charAt(0).toUpperCase())+'</span></div>'}
+function contactHtml(c){return '<div class="contact">'+(c.description?'<div>'+esc(c.description)+'</div>':'')+(c.phones||[]).map(function(p){return '<div><span class="lbl">Call</span>'+esc(p)+'</div>'}).join('')+(c.emails||[]).map(function(e){return '<div><span class="lbl">Email</span>'+esc(e)+'</div>'}).join('')+(c.website?'<div><span class="lbl">Web</span>'+esc(c.website)+'</div>':'')+'</div>'}
 function itemHtml(c){
-  var logo=c.logo?'<div class="logo-box"><img src="'+c.logo+'" alt=""></div>':'<div class="logo-box"><span class="initial">'+esc(c.name.charAt(0).toUpperCase())+'</span></div>';
-  return '<div class="admin-item">'+logo+'<div class="grow"><h3>'+esc(c.name)+'</h3><span class="trade-badge">'+esc(c.trade)+'</span>'+(c.insured?' <span class="ins-badge">Licensed &amp; insured</span>':'')+(c.area?' <span class="area-line">'+esc(c.area)+'</span>':'')+
-    '<div class="contact">'+(c.phones||[]).map(function(p){return '<div><span class="lbl">Call</span>'+esc(p)+'</div>'}).join('')+
-    (c.emails||[]).map(function(e){return '<div><span class="lbl">Email</span>'+esc(e)+'</div>'}).join('')+
-    (c.website?'<div><span class="lbl">Web</span>'+esc(c.website)+'</div>':'')+'</div></div>'+
+  return '<div class="admin-item">'+logoBox(c)+'<div class="grow"><h3>'+esc(c.name)+'</h3><span class="trade-badge">'+esc(c.trade)+'</span>'+(c.insured?' <span class="ins-badge">Licensed &amp; insured</span>':'')+(c.area?' <span class="area-line">'+esc(c.area)+'</span>':'')+contactHtml(Object.assign({},c,{description:''}))+'</div>'+
     '<div class="admin-actions"><button class="btn small" data-edit="'+esc(c.id)+'">Edit</button></div></div>';
 }
 function renderList(){
   var q=$('adminq').value.trim().toLowerCase();
-  var list=current().filter(function(c){return !q||(c.name+' '+c.trade+' '+(c.emails||[]).join(' ')+' '+(c.phones||[]).join(' ')).toLowerCase().indexOf(q)>=0});
+  var all=approved();
+  var list=all.filter(function(c){return !q||(c.name+' '+c.trade+' '+(c.emails||[]).join(' ')+' '+(c.phones||[]).join(' ')).toLowerCase().indexOf(q)>=0});
   list.sort(function(a,b){return a.name.localeCompare(b.name)});
   $('list').innerHTML=list.length?list.map(itemHtml).join(''):'<div class="empty">No companies match.</div>';
-  document.querySelectorAll('[data-edit]').forEach(function(b){b.onclick=function(){openEditor(b.getAttribute('data-edit'))}});
-  var ch=getCh(),n=Object.keys(ch.edits).length+ch.deleted.length+ch.added.length;
-  $('changeCount').textContent=current().length+' companies'+(n?' | '+n+' unpublished change'+(n===1?'':'s'):'');
+  document.querySelectorAll('[data-edit]').forEach(function(b){b.onclick=function(){openEditor(b.getAttribute('data-edit'),false)}});
+  $('changeCount').textContent=all.length+' companies live';
 }
-
-var PENDING_KEY='scdir_pending_v1';
-function getPend(){try{var p=JSON.parse(localStorage.getItem(PENDING_KEY));return p||[]}catch(e){return[]}}
-function setPend(p){try{localStorage.setItem(PENDING_KEY,JSON.stringify(p))}catch(e){msg('Could not save the pending item: the image may be too big.',true);return false}return true}
-function normUrl(u){u=String(u||'').trim();if(u&&!/^https?:\/\//i.test(u))u='https://'+u;return u}
-function normRec(r){
-  return {name:String(r.name||'').trim(),trade:String(r.trade||'Other'),
-    description:String(r.description||''),keywords:String(r.keywords||''),
-    emails:[].concat(r.emails||[]).map(function(x){return String(x).trim()}).filter(Boolean),
-    phones:[].concat(r.phones||[]).map(function(x){return String(x).trim()}).filter(Boolean),
-    website:normUrl(r.website),area:String(r.area||'').trim(),insured:!!r.insured,
-    logo:(typeof r.logo==='string'&&r.logo.indexOf('data:image/')===0)?r.logo:null};
-}
-$('p_load').onclick=function(){
-  var t=$('p_paste').value; $('p_err').style.display='none';
-  var a=t.indexOf('{'),b=t.lastIndexOf('}'),rec=null;
-  if(a>=0&&b>a){try{rec=JSON.parse(t.slice(a,b+1))}catch(e){}}
-  if(!rec||!String(rec.name||'').trim()){$('p_err').style.display='block';return}
-  rec=normRec(rec);
-  var p=getPend(); p.push(rec);
-  if(setPend(p)){$('p_paste').value='';renderPending();msg('"'+rec.name+'" loaded. Review it below and tap Approve or Reject.')}
-};
 function renderPending(){
-  var p=getPend();
-  var h=p.length?'<h3 style="margin:16px 0 4px">'+p.length+' submission'+(p.length===1?'':'s')+' waiting for review</h3>':'<div class="hint" style="margin-top:12px">Nothing waiting for review right now.</div>';
-  h+=p.map(function(c,i){
-    var logo=c.logo?'<div class="logo-box"><img src="'+c.logo+'" alt=""></div>':'<div class="logo-box"><span class="initial">'+esc(c.name.charAt(0).toUpperCase())+'</span></div>';
-    return '<div class="admin-item">'+logo+'<div class="grow"><h3>'+esc(c.name)+'</h3><span class="trade-badge">'+esc(c.trade)+'</span>'+
-      '<div class="contact">'+(c.description?'<div>'+esc(c.description)+'</div>':'')+
-      (c.phones||[]).map(function(x){return '<div><span class="lbl">Call</span>'+esc(x)+'</div>'}).join('')+
-      (c.emails||[]).map(function(x){return '<div><span class="lbl">Email</span>'+esc(x)+'</div>'}).join('')+
-      (c.website?'<div><span class="lbl">Web</span>'+esc(c.website)+'</div>':'')+'</div></div>'+
-      '<div class="admin-actions"><button class="btn small" data-appr="'+i+'">Approve</button>'+
-      '<button class="btn small ghost" data-pedit="'+i+'" style="color:var(--ink);border-color:var(--line)">Edit</button>'+
-      '<button class="btn small reject" data-rej="'+i+'">Reject</button></div></div>';
+  var p=pending();
+  var h=p.length?'<h3 style="margin:6px 0 4px">'+p.length+' submission'+(p.length===1?'':'s')+' waiting for review</h3>':'<div class="hint">Nothing waiting for review right now.</div>';
+  h+=p.map(function(c){
+    return '<div class="admin-item">'+logoBox(c)+'<div class="grow"><h3>'+esc(c.name)+'</h3><span class="trade-badge">'+esc(c.trade)+'</span>'+contactHtml(c)+'</div>'+
+      '<div class="admin-actions"><button class="btn small" data-appr="'+esc(c.id)+'">Approve</button>'+
+      '<button class="btn small ghost" data-pedit="'+esc(c.id)+'" style="color:var(--ink);border-color:var(--line)">Edit</button>'+
+      '<button class="btn small reject" data-rej="'+esc(c.id)+'">Reject</button></div></div>';
   }).join('');
   $('pendingList').innerHTML=h;
-  document.querySelectorAll('[data-appr]').forEach(function(b){b.onclick=function(){approvePend(+b.getAttribute('data-appr'))}});
-  document.querySelectorAll('[data-pedit]').forEach(function(b){b.onclick=function(){editPend(+b.getAttribute('data-pedit'))}});
+  document.querySelectorAll('[data-appr]').forEach(function(b){b.onclick=function(){approve(b.getAttribute('data-appr'))}});
+  document.querySelectorAll('[data-pedit]').forEach(function(b){b.onclick=function(){openEditor(b.getAttribute('data-pedit'),true)}});
   document.querySelectorAll('[data-rej]').forEach(function(b){b.onclick=function(){
-    var i=+b.getAttribute('data-rej'),p=getPend();
-    if(!p[i])return;
-    if(confirm('Reject "'+p[i].name+'"? It will be removed from this list.')){p.splice(i,1);setPend(p);renderPending();msg('Submission rejected.')}
+    var id=b.getAttribute('data-rej'),c=pending().filter(function(x){return x.id===id})[0];
+    if(!c||!confirm('Reject "'+c.name+'"? It will be removed.'))return;
+    api('companies?id=eq.'+encodeURIComponent(id),{method:'DELETE'}).then(load).then(function(){msg('Submission rejected.')}).catch(function(){msg('Could not reject. Try again.',true)});
   }});
 }
-function approvePend(i){
-  var p=getPend(),rec=p[i]; if(!rec)return;
-  rec.id='n'+Date.now(); rec.source='submission';
-  var ch=getCh(); ch.added.push(rec);
-  if(setCh(ch)){p.splice(i,1);setPend(p);renderPending();renderList();msg('"'+rec.name+'" approved. It shows in the list on this browser. Tap "Send changes to publish" to put it on the live site.')}
-}
-var editPendIdx=null;
-function editPend(i){
-  var c=getPend()[i]; if(!c)return;
-  openEditor(null);
-  editPendIdx=i;
-  $('edTitle').textContent='Edit submission';
-  editLogo=c.logo||null;
-  $('e_trade').value=c.trade||'Other';
-  $('e_name').value=c.name; $('e_desc').value=c.description||''; $('e_keys').value=c.keywords||'';
-  $('e_emails').value=(c.emails||[]).join(', '); $('e_phones').value=(c.phones||[]).join(', ');
-  $('e_website').value=c.website||''; $('e_area').value=c.area||''; $('e_insured').checked=!!c.insured;
-  showPreview();
+function approve(id){
+  var mx=0;ROWS.forEach(function(r){if(typeof r.sort==='number'&&r.sort>mx)mx=r.sort});
+  api('companies?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'approved',sort:mx+1})})
+   .then(load).then(function(){msg('Approved. It is live on the directory now.')}).catch(function(){msg('Could not approve. Try again.',true)});
 }
 
-var editId=null, editLogo=null;
-function openEditor(id){
-  editPendIdx=null;
-  var c=id?current().filter(function(x){return x.id===id})[0]:{name:'',trade:'',description:'',keywords:'',emails:[],phones:[],logo:null};
+var editId=null, editPendingMode=false, editLogo=null;
+function openEditor(id,isPending){
+  editPendingMode=!!isPending;
+  var list=isPending?pending():approved();
+  var c=id?list.filter(function(x){return x.id===id})[0]:{name:'',trade:'',description:'',keywords:'',emails:[],phones:[],logo:null};
   editId=id; editLogo=c.logo||null;
-  $('edTitle').textContent=id?'Edit company':'Add company';
+  $('edTitle').textContent=isPending?'Edit submission':(id?'Edit company':'Add company');
   $('e_trade').innerHTML='<option value="">Choose a trade...</option>'+TRADE_LIST.map(function(t){return '<option'+(t===c.trade?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'<option'+(c.trade==='Other'?' selected':'')+'>Other</option>';
   $('e_name').value=c.name; $('e_desc').value=c.description||''; $('e_keys').value=c.keywords||'';
   $('e_emails').value=(c.emails||[]).join(', '); $('e_phones').value=(c.phones||[]).join(', ');
   $('e_website').value=c.website||''; $('e_area').value=c.area||''; $('e_insured').checked=!!c.insured;
   $('e_logo').value=''; showPreview();
-  $('e_delete').style.display=id?'inline-block':'none';
+  $('e_delete').style.display=(id&&!isPending)?'inline-block':'none';
   $('editor').style.display='block'; msg('');
   $('editor').scrollIntoView({behavior:'smooth'});
 }
@@ -210,70 +196,46 @@ $('e_logo').addEventListener('change',function(e){
 });
 $('e_rmlogo').onclick=function(){editLogo=null;$('e_logo').value='';showPreview()};
 $('e_cancel').onclick=function(){$('editor').style.display='none'};
-function splitList(v){return v.split(',').map(function(s){return s.trim()}).filter(Boolean)}
 $('e_save').onclick=function(){
   var name=$('e_name').value.trim(),trade=$('e_trade').value;
   if(!name||!trade){msg('Company name and trade are required.',true);return}
   var info=(typeof TRADE_INFO!=='undefined'&&TRADE_INFO[trade])||{};
-  var rec={id:editId||('n'+Date.now()),name:name,trade:trade,
+  var rec={name:name,trade:trade,
     description:$('e_desc').value.trim()||info.description||'',
     keywords:$('e_keys').value.trim()||info.keywords||'',
     emails:splitList($('e_emails').value),phones:splitList($('e_phones').value),website:normUrl($('e_website').value),area:$('e_area').value.trim(),insured:$('e_insured').checked,logo:editLogo,source:'directory'};
-  var ch=getCh();
-  if(editPendIdx!=null){
-    rec.source='submission';
-    ch.added.push(rec);
-    var p=getPend(); p.splice(editPendIdx,1); setPend(p);
-    editPendIdx=null;
-    if(setCh(ch)){$('editor').style.display='none';renderPending();renderList();msg('"'+rec.name+'" approved with your edits. Tap "Send changes to publish" to put it on the live site.')}
-    return;
+  var mx=0;ROWS.forEach(function(r){if(typeof r.sort==='number'&&r.sort>mx)mx=r.sort});
+  var req;
+  if(!editId){
+    req=api('companies',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({data:rec,status:'approved',sort:mx+1})});
+  }else{
+    var body={data:rec};
+    if(editPendingMode){body.status='approved';body.sort=mx+1}
+    req=api('companies?id=eq.'+encodeURIComponent(editId),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   }
-  if(!editId){ch.added.push(rec)}
-  else if(ch.added.some(function(c){return c.id===editId})){ch.added=ch.added.map(function(c){return c.id===editId?rec:c})}
-  else{ch.edits[editId]=rec}
-  if(setCh(ch)){$('editor').style.display='none';renderList();msg('Saved on this browser. Tap "Send changes to publish" when you are done.')}
+  req.then(load).then(function(){$('editor').style.display='none';msg(editPendingMode?'"'+name+'" approved with your edits. It is live now.':'Saved. It is live now.')})
+   .catch(function(){msg('Could not save. The image may be too big, or you were logged out. Try again.',true)});
 };
 $('e_delete').onclick=function(){
-  if(!editId||!confirm('Delete this company?'))return;
-  var ch=getCh();
-  if(ch.added.some(function(c){return c.id===editId})){ch.added=ch.added.filter(function(c){return c.id!==editId})}
-  else{delete ch.edits[editId];ch.deleted.push(editId)}
-  if(setCh(ch)){$('editor').style.display='none';renderList();msg('Deleted on this browser. Tap "Send changes to publish" to remove it for everyone.')}
+  if(!editId||!confirm('Delete this company? It will disappear from the directory.'))return;
+  api('companies?id=eq.'+encodeURIComponent(editId),{method:'DELETE'}).then(load).then(function(){$('editor').style.display='none';msg('Deleted.')}).catch(function(){msg('Could not delete. Try again.',true)});
 };
-$('addBtn').onclick=function(){openEditor(null)};
+$('addBtn').onclick=function(){openEditor(null,false)};
+$('refreshBtn').onclick=function(){load().then(function(){msg('Refreshed.')})};
 $('adminq').addEventListener('input',renderList);
-$('resetBtn').onclick=function(){if(confirm('Undo all unpublished changes on this browser?')){localStorage.removeItem(CHANGES_KEY);$('editor').style.display='none';renderList();msg('Changes undone.')}};
 
-function dataJs(){
-  return 'const DIRECTORY_DATA = '+JSON.stringify(current(),null,1)+';\nconst TRADE_LIST = '+JSON.stringify(TRADE_LIST)+';\nconst TRADE_INFO = '+JSON.stringify(TRADE_INFO,null,1)+';\n';
-}
-$('dlBtn').onclick=function(){
-  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dataJs()],{type:'text/javascript'}));a.download='data.js';a.click();
-};
-$('publishBtn').onclick=function(){
-  var ch=getCh();
-  if(!Object.keys(ch.edits).length&&!ch.deleted.length&&!ch.added.length){msg('No changes to send.',true);return}
-  var b=$('publishBtn');b.disabled=true;b.textContent='Sending...';
-  fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({
-    access_key:WEB3FORMS_KEY,subject:'Directory changes to publish',from_name:'Subcontractor Directory admin',
-    'Summary':Object.keys(ch.edits).length+' edited, '+ch.deleted.length+' deleted, '+ch.added.length+' added',
-    'Changes (JSON)':JSON.stringify(ch)})})
-  .then(function(r){return r.json()})
-  .then(function(j){if(!(j&&j.success))throw 0;msg('Sent. The assistant will put these on the live site.')})
-  .catch(function(){msg('Could not send. Check your connection and try again.',true)})
-  .then(function(){b.disabled=false;b.textContent='Send changes to publish'});
-};
-
-function showPanel(){
-  $('gate').style.display='none';$('panel').style.display='block';renderPending();renderList();
-}
+function showPanel(){$('gate').style.display='none';$('panel').style.display='block';load()}
 $('login').onclick=function(){
-  if($('pw').value===ADMIN_PASSWORD){sessionStorage.setItem(SESSION_KEY,'1');showPanel()}
-  else{$('badpw').style.display='block'}
+  $('badpw').style.display='none';
+  var b=$('login');b.disabled=true;
+  signIn($('em').value.trim(),$('pw').value)
+   .then(function(){$('pw').value='';showPanel()})
+   .catch(function(){$('badpw').style.display='block'})
+   .then(function(){b.disabled=false});
 };
 $('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('login').click()});
-$('logout').onclick=function(){sessionStorage.removeItem(SESSION_KEY);location.reload()};
-if(sessionStorage.getItem(SESSION_KEY)==='1')showPanel();
+$('logout').onclick=logoutNow;
+if(auth&&auth.access_token)showPanel();
 </script>
 </body>
 </html>
