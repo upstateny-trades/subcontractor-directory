@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - Subcontractor Directory</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="hazard"></div>
+<header class="site">
+  <div class="header-inner">
+    <div class="kicker">Subcontractor Directory</div>
+    <h1 class="logo">Admin <span class="accent">panel</span></h1>
+    <p class="tagline">Approve new company submissions before they appear in the directory.</p>
+    <div class="header-actions"><a class="btn ghost" href="index.html">&larr; Back to directory</a></div>
+  </div>
+</header>
+<main>
+  <div class="form-wrap" id="gate">
+    <h2>Admin login</h2>
+    <p class="sub">Enter the admin password to review submissions.</p>
+    <label for="pw">Password</label>
+    <input type="password" id="pw" autocomplete="current-password">
+    <div class="notice err" id="badpw">Wrong password.</div>
+    <div style="margin-top:18px"><button class="btn" id="login">Log in</button></div>
+  </div>
+
+  <div id="panel" style="display:none">
+    <div class="admin-toolbar">
+      <strong id="pendingCount"></strong>
+      <span style="flex:1"></span>
+      <button class="btn small ghost" id="exportBtn" style="color:var(--ink);border-color:var(--line)">Export data (JSON)</button>
+      <label class="btn small ghost" style="color:var(--ink);border-color:var(--line);margin:0">Import data<input type="file" id="importInput" accept="application/json" style="display:none"></label>
+      <button class="btn small ghost" id="logout" style="color:var(--ink);border-color:var(--line)">Log out</button>
+    </div>
+    <h2 style="margin:10px 0 12px">Pending approval</h2>
+    <div id="pending"></div>
+    <h2 style="margin:26px 0 12px">Approved additions</h2>
+    <div id="approved"></div>
+  </div>
+</main>
+<footer class="site"><a href="index.html">Back to the directory</a></footer>
+<div class="hazard"></div>
+<script src="data.js"></script>
+<script>
+// Change this password before publishing. It is a basic browser-side lock, not real security.
+var ADMIN_PASSWORD='monsey2026';
+var PENDING_KEY='scdir_pending_v1';
+var APPROVED_KEY='scdir_approved_v1';
+var SESSION_KEY='scdir_admin_session';
+
+function read(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}}
+function write(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+function itemHtml(c,actions){
+  var logo=c.logo?'<div class="logo-box"><img src="'+c.logo+'" alt=""></div>':'<div class="logo-box"><span class="initial">'+esc(c.name.charAt(0).toUpperCase())+'</span></div>';
+  return '<div class="admin-item">'+logo+'<div class="grow"><h3>'+esc(c.name)+'</h3>'+
+    '<span class="trade-badge">'+esc(c.trade)+'</span>'+
+    (c.description?'<p class="desc">'+esc(c.description)+'</p>':'')+
+    '<div class="contact">'+
+    c.phones.map(function(p){return '<div><span class="lbl">Call</span>'+esc(p)+'</div>'}).join('')+
+    c.emails.map(function(e){return '<div><span class="lbl">Email</span>'+esc(e)+'</div>'}).join('')+
+    '</div></div><div class="admin-actions">'+actions+'</div></div>';
+}
+
+function renderPanel(){
+  var pending=read(PENDING_KEY), approved=read(APPROVED_KEY);
+  document.getElementById('pendingCount').textContent=pending.length+' submission'+(pending.length===1?'':'s')+' waiting';
+  document.getElementById('pending').innerHTML=pending.length
+    ? pending.map(function(c){return itemHtml(c,
+        '<button class="btn small approve" data-approve="'+c.id+'">Approve</button>'+
+        '<button class="btn small reject" data-reject="'+c.id+'">Reject</button>')}).join('')
+    : '<div class="empty">Nothing waiting for approval.</div>';
+  document.getElementById('approved').innerHTML=approved.length
+    ? approved.map(function(c){return itemHtml(c,
+        '<button class="btn small reject" data-remove="'+c.id+'">Remove</button>')}).join('')
+    : '<div class="empty">No approved additions yet. Companies approved here join the '+DIRECTORY_DATA.length+' built-in listings.</div>';
+  document.querySelectorAll('[data-approve]').forEach(function(b){b.onclick=function(){
+    var p=read(PENDING_KEY), a=read(APPROVED_KEY), id=b.getAttribute('data-approve');
+    var i=p.findIndex(function(c){return c.id===id}); if(i<0)return;
+    var rec=p.splice(i,1)[0]; rec.id='a'+Date.now(); a.push(rec);
+    write(PENDING_KEY,p); write(APPROVED_KEY,a); renderPanel();
+  }});
+  document.querySelectorAll('[data-reject]').forEach(function(b){b.onclick=function(){
+    write(PENDING_KEY,read(PENDING_KEY).filter(function(c){return c.id!==b.getAttribute('data-reject')})); renderPanel();
+  }});
+  document.querySelectorAll('[data-remove]').forEach(function(b){b.onclick=function(){
+    write(APPROVED_KEY,read(APPROVED_KEY).filter(function(c){return c.id!==b.getAttribute('data-remove')})); renderPanel();
+  }});
+}
+
+function showPanel(){
+  document.getElementById('gate').style.display='none';
+  document.getElementById('panel').style.display='block';
+  renderPanel();
+}
+
+document.getElementById('login').onclick=function(){
+  if(document.getElementById('pw').value===ADMIN_PASSWORD){
+    sessionStorage.setItem(SESSION_KEY,'1'); showPanel();
+  }else{document.getElementById('badpw').style.display='block'}
+};
+document.getElementById('pw').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('login').click()});
+document.getElementById('logout').onclick=function(){sessionStorage.removeItem(SESSION_KEY);location.reload()};
+
+document.getElementById('exportBtn').onclick=function(){
+  var blob=new Blob([JSON.stringify({pending:read(PENDING_KEY),approved:read(APPROVED_KEY)},null,2)],{type:'application/json'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='directory-data.json'; a.click();
+};
+document.getElementById('importInput').addEventListener('change',function(e){
+  var f=e.target.files[0]; if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var d=JSON.parse(r.result);
+      if(Array.isArray(d.pending))write(PENDING_KEY,read(PENDING_KEY).concat(d.pending));
+      if(Array.isArray(d.approved))write(APPROVED_KEY,read(APPROVED_KEY).concat(d.approved));
+      renderPanel();
+    }catch(err){alert('Could not read that file.')}
+  };
+  r.readAsText(f);
+});
+
+if(sessionStorage.getItem(SESSION_KEY)==='1')showPanel();
+</script>
+</body>
+</html>
