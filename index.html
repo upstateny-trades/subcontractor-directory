@@ -11,7 +11,7 @@
 <meta property="og:image" content="https://upstateny-trades.github.io/subcontractor-directory/preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Find trusted subcontractors for every trade across New York and New Jersey. Search by trade, concept or business name.">
-<link rel="stylesheet" href="styles.css?v=20261208h">
+<link rel="stylesheet" href="styles.css?v=20261208i">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -27,6 +27,7 @@
       <p class="tagline">Find trusted subcontractors for every trade, from plans and permits to painting and cleaning. Search by trade, concept or business name.</p>
       <div class="header-actions">
         <a class="btn" href="add.html">+ Add your company</a>
+        <button type="button" class="btn ghost" id="helpbtn">Help me find a sub</button>
       </div>
     </div>
   </div>
@@ -58,6 +59,12 @@
 </div>
 <main>
   <div class="notice ok" id="thanks" style="display:none">Thank you! Your company was sent to the admin for approval.</div>
+  <section class="helper" id="helper" style="display:none">
+    <div class="helper-head"><h3>Help me find a sub</h3><button type="button" class="hlink" id="helpclose" aria-label="Close helper">Close &times;</button></div>
+    <p class="hsub">Type what you need in your own words. This helper matches your words to the trades and areas in the directory. It does not guess: if nothing matches, it tells you.</p>
+    <form id="helpform" class="helpform"><input id="helpq" type="text" placeholder='e.g. "I need someone to pour a foundation in Monsey"' autocomplete="off"><button class="btn" type="submit">Find</button></form>
+    <div id="helpres" aria-live="polite"></div>
+  </section>
   <div class="results-meta" id="meta"></div>
   <div class="grid" id="grid"></div>
   <div class="showmore" id="morewrap" style="display:none"><button type="button" class="btn" id="morebtn">Show more</button></div>
@@ -242,6 +249,129 @@ fetch(SUPABASE_URL+'/rest/v1/companies?select=id,data,sort,created_at&status=eq.
    renderChips();renderAreaChips();render();
  }).catch(function(){});
 try{if(sessionStorage.getItem('scdir_thanks')){sessionStorage.removeItem('scdir_thanks');document.getElementById('thanks').style.display='block'}}catch(e){}
+</script>
+<script>
+(function(){
+var SYN={
+'Contractors':['contractor','general contractor','builder','remodel','renovat','addition','gc'],
+'Plans':['architect','plans','drawing','blueprint','design','draftsman'],
+'Permits & Expediting':['permit','expedit','approval','variance','building department','violation','zoning'],
+'Fencing':['fenc','gate','railing'],
+'Containers':['dumpster','container','debris','junk','haul','roll off','roll-off'],
+'Excavation':['excavat','dig','grading','trench','backhoe','land clearing','site work','demolition'],
+'Concrete':['concrete','cement','pour','foundation','slab','footing','masonry','block wall'],
+'Waterproofing':['waterproof','leak','damp','basement water','drainage','seal'],
+'Framing':['fram','carpent','rough carpentry'],
+'Lumber':['lumber','plywood','wood','beam','truss','2x4'],
+'Stairs':['stair','steps'],
+'Windows':['window','glass','skylight'],
+'Doors':['door'],
+'Roofing & Siding':['roof','siding','shingle'],
+'Plumbing':['plumb','pipe','drain','toilet','faucet','water heater','sewer'],
+'Electric':['electric','wiring','wire','outlet','panel','generator','lighting'],
+'HVAC':['hvac','heating','heater','cooling','air condition','furnace','duct','ventilat','a/c'],
+'Sprinklers':['sprinkler','irrigation'],
+'Low Voltage':['low voltage','camera','security','alarm','internet','network','intercom','cctv','audio','data cable'],
+'Insulation':['insulat','spray foam'],
+'Gutters':['gutter','downspout','leader'],
+'Stucco':['stucco','eifs'],
+'Sheetrock':['sheetrock','drywall','gypsum','taping','plaster'],
+'Flooring':['floor','hardwood','laminate','vinyl','carpet'],
+'Tiles':['tile','backsplash','grout','marble','porcelain','ceramic'],
+'Trim':['trim','molding','moulding','baseboard','crown','finish carpentry'],
+'Painting':['paint','primer','wallpaper'],
+'Kitchens':['kitchen','cabinet','countertop','granite','quartz'],
+'Decks':['deck','porch','pergola'],
+'Paving':['paving','paver','asphalt','driveway','blacktop','patio'],
+'Landscaping':['landscap','lawn','garden','tree','sod','mulch','shrub'],
+'Sidewalks':['sidewalk','curb','walkway'],
+'Signs':['sign','banner','lettering'],
+'Locksmith':['lock','locksmith','rekey'],
+'Cleaning':['clean','janitor','maid']
+};
+var AREAS={'Brooklyn':['brooklyn'],'Lakewood':['lakewood'],'New Jersey':['new jersey','nj'],'New York City':['new york city','nyc'],'Upstate New York':['upstate'],'Monsey':['monsey'],'Monroe':['monroe'],'Catskills':['catskill']};
+var STOP='i we need needs want wants someone somebody anyone to a an the for in at of and with looking look find help me my our some who can please do does is are get fix build someone near around by from on it that this have has new job work worker guy company companies sub subs subcontractor'.split(' ');
+function rx(w){return new RegExp('(^|[^a-z0-9])'+w.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&'),'i')}
+function detect(text){
+  var t=' '+text.toLowerCase()+' ',areas=[],rest=t;
+  Object.keys(AREAS).forEach(function(a){
+    AREAS[a].forEach(function(w){
+      var r=rx(w);
+      if(r.test(t)&&areas.indexOf(a)<0)areas.push(a);
+      rest=rest.replace(new RegExp('(^|[^a-z0-9])'+w.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')+'[a-z]*','gi'),' ');
+    });
+  });
+  var score={};
+  Object.keys(SYN).forEach(function(tr){
+    var s=0;
+    SYN[tr].forEach(function(w){if(rx(w).test(rest))s+=3});
+    if(rx(tr.split(' ')[0].replace('&','')).test(rest)&&tr.length>3)s+=1;
+    if(s)score[tr]=s;
+  });
+  // extra signal: words from company keywords of each trade
+  var words=rest.split(/[^a-z0-9]+/).filter(function(w){return w.length>3&&STOP.indexOf(w)<0});
+  if(words.length){
+    ALL.forEach(function(c){
+      if(!c.trade)return;
+      var kw=(c.keywords||'').toLowerCase().split(/\s+/);
+      words.forEach(function(w){
+        if(kw.some(function(k){return k.length>3&&(k.indexOf(w)===0||w.indexOf(k)===0)})){score[c.trade]=(score[c.trade]||0)+0.34}
+      });
+    });
+  }
+  var list=Object.keys(score).filter(function(k){return score[k]>=1}).sort(function(a,b){return score[b]-score[a]});
+  return {areas:areas,trades:list,score:score};
+}
+function el(id){return document.getElementById(id)}
+function apply(trade,area){
+  state.trade=trade||'';state.area=area||'';state.q='';
+  el('q').value='';
+  renderChips();renderAreaChips();render();
+}
+function say(html){el('helpres').innerHTML=html}
+function chipsFor(list,area){
+  return list.map(function(t){return '<button type="button" class="hchip" data-t="'+esc(t)+'">'+esc(t)+'</button>'}).join('');
+}
+function run(text){
+  text=text.trim();
+  if(!text){say('<p class="hnone">Type what you need first, for example "I need someone to pour a foundation in Monsey".</p>');return}
+  var d=detect(text),trade=d.trades[0]||'',area=d.areas[0]||'';
+  if(!trade&&!area){
+    say('<p class="hnone"><strong>I could not match that to a trade or an area.</strong> I did not change the list. Try a simpler word like "plumber", "roof", "tile" or "dumpster", and add where you are, for example Monsey or Brooklyn. You can also use the Filter and Area buttons above.</p>');
+    return;
+  }
+  apply(trade,area);
+  var n=ALL.filter(function(c){return !trade||c.trade===trade}).length;
+  var inA=area?ALL.filter(function(c){return (!trade||c.trade===trade)&&(c.areas||[]).indexOf(area)>=0}).length:0;
+  var picked=(trade?'<strong>'+esc(trade)+'</strong>':'any trade')+(area?' in <strong>'+esc(area)+'</strong>':'');
+  var msg='<p class="hpick">I picked: '+picked+'.</p>';
+  if(trade&&n===0)msg+='<p class="hnone">No companies are listed under '+esc(trade)+' yet. You can <a href="add.html">add one</a>.</p>';
+  else if(area&&trade)msg+='<p>'+n+' '+esc(trade)+(n===1?' company':' companies')+' listed. '+(inA?inA+(inA===1?' lists ':' list ')+esc(area)+' as a service area and shows first. ':'None list '+esc(area)+' as a service area yet. ')+'The rest have not listed their service areas yet, so call to check.</p>';
+  else if(trade)msg+='<p>'+n+' '+esc(trade)+(n===1?' company':' companies')+' shown.</p>';
+  else msg+='<p>I found an area but no trade, so I only picked the area. Add what you need, for example "plumber in '+esc(area)+'".</p>';
+  if(!area&&/\b(in|near|around)\s+[a-z]/i.test(text))msg+='<p class="hsub">I did not recognize the place you mentioned. Areas I know: '+Object.keys(AREAS).join(', ')+'. Use the Area button to change it.</p>';
+  var alt=d.trades.slice(1,4);
+  if(alt.length)msg+='<p class="hsub">Not right? Also possible:</p><div class="hchips">'+chipsFor(alt)+'</div>';
+  msg+='<p class="hsub"><button type="button" class="hlink" id="hclear">Clear and show everything</button></p>';
+  say(msg);
+  el('hclear').onclick=function(){apply('','');say('<p>Showing all companies.</p>')};
+  [].forEach.call(document.querySelectorAll('#helpres .hchip'),function(b){b.onclick=function(){
+    var t=b.getAttribute('data-t');apply(t,area);
+    var n2=ALL.filter(function(c){return c.trade===t}).length;
+    say('<p class="hpick">Switched to: <strong>'+esc(t)+'</strong>'+(area?' in <strong>'+esc(area)+'</strong>':'')+'. '+n2+(n2===1?' company':' companies')+'.</p><p class="hsub"><button type="button" class="hlink" id="hclear">Clear and show everything</button></p>');
+    el('hclear').onclick=function(){apply('','');say('<p>Showing all companies.</p>')};
+  }});
+  el('meta').scrollIntoView({behavior:'smooth',block:'start'});
+}
+el('helpbtn').onclick=function(){
+  var h=el('helper'),open=h.style.display!=='none';
+  h.style.display=open?'none':'block';
+  if(!open){h.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(function(){el('helpq').focus()},300)}
+};
+el('helpclose').onclick=function(){el('helper').style.display='none'};
+el('helpform').onsubmit=function(e){e.preventDefault();run(el('helpq').value)};
+window.__helpDetect=detect;
+})();
 </script>
 </body>
 </html>
