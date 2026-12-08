@@ -154,3 +154,20 @@ footer.site .foot-legal{font-size:.8rem;font-weight:600;gap:8px 20px}
 footer.site .foot-legal a{color:#d1d5db}
 footer.site .foot-legal a:hover{color:var(--yellow)}
 @media(max-width:600px){.page-wrap{margin:18px 12px;padding:22px 18px}}
+
+/* helper */
+.helper{background:#fff;border:1px solid var(--line);border-top:6px solid var(--orange);border-radius:8px;padding:18px 20px;margin-bottom:20px}
+.helper-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.helper h3{font-size:1.15rem}
+.helper .hsub{color:var(--muted);font-size:.85rem;margin:6px 0}
+.helpform{display:flex;gap:10px;margin:10px 0}
+.helpform input{flex:1;min-width:0;padding:11px 12px;border:2px solid var(--line);border-radius:6px;font-size:.95rem;font-family:inherit}
+.helpform input:focus{outline:none;border-color:var(--orange)}
+#helpres p{font-size:.92rem;margin:8px 0}
+#helpres .hpick{font-size:1rem}
+#helpres .hnone{background:#fff7e0;border:1px solid var(--yellow);border-radius:6px;padding:10px 12px;color:#5b4500}
+.hchips{display:flex;flex-wrap:wrap;gap:8px}
+.hchip{background:var(--steel);color:#fff;border:none;border-radius:20px;padding:6px 14px;font-size:.82rem;font-weight:600;cursor:pointer}
+.hchip:hover{background:var(--orange)}
+.hlink{background:none;border:none;color:var(--orange-d);font-weight:700;font-size:.85rem;cursor:pointer;text-decoration:underline;font-family:inherit}
+@media(max-width:600px){.helpform{flex-direction:column}.helpform .btn{width:100%}}
