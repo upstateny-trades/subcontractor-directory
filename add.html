@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Add your company - Subcontractor Directory</title>
-<link rel="stylesheet" href="styles.css?v=20261208a">
+<link rel="stylesheet" href="styles.css?v=20261208c">
 </head>
 <body>
 <div class="hazard"></div>
@@ -45,6 +45,10 @@
       <input type="text" id="area" name="area" placeholder="Monsey, Monroe, Spring Valley...">
       <div class="hint">Optional. Where you work or are based. People can search by it.</div>
 
+      <label>Areas you serve</label>
+      <div class="area-checks" id="areas"></div>
+      <div class="hint">Tick every area where you take jobs. Customers can filter the directory by area.</div>
+
       <label style="display:flex;align-items:center;gap:10px;font-weight:700;margin-top:16px"><input type="checkbox" id="insured" style="width:22px;height:22px"> Licensed &amp; insured</label>
       <div class="hint">Optional. Tick only if it is true. Shown as a badge on your listing.</div>
 
@@ -67,10 +71,11 @@
 </main>
 <footer class="site"><a href="index.html">Back to the directory</a></footer>
 <div class="hazard"></div>
-<script src="config.js?v=20261208b"></script>
-<script src="data.js?v=20261208b"></script>
+<script src="config.js?v=20261208c"></script>
+<script src="data.js?v=20261208c"></script>
 <script>
 var WEB3FORMS_KEY='2fdb1ce0-6199-4e01-9eb3-e44187e36e8b';
+document.getElementById('areas').innerHTML=AREA_LIST.map(function(a){return '<label class="area-check"><input type="checkbox" value="'+a+'"> '+a+'</label>'}).join('');
 var sel=document.getElementById('trade');
 sel.innerHTML='<option value="">Choose a trade...</option>'+TRADE_LIST.map(function(t){return '<option>'+t+'</option>'}).join('')+'<option>Other</option>';
 
@@ -111,13 +116,14 @@ document.getElementById('addform').addEventListener('submit',function(e){
     phones:document.getElementById('phones').value.split(',').map(function(s){return s.trim()}).filter(Boolean),
     website:normUrl(document.getElementById('website').value),
     area:document.getElementById('area').value.trim(),
+    areas:[].slice.call(document.querySelectorAll('#areas input:checked')).map(function(i){return i.value}),
     insured:document.getElementById('insured').checked,
     logo:logoData
   };
   var btn=document.querySelector('#addform button[type=submit]');
   btn.disabled=true; btn.textContent='Sending...';
   document.getElementById('sendfail').style.display='none';
-  var rec2={name:rec.name,trade:rec.trade,description:rec.description,keywords:rec.keywords,emails:rec.emails,phones:rec.phones,website:rec.website,area:rec.area,insured:rec.insured,logo:rec.logo,source:'submission'};
+  var rec2={name:rec.name,trade:rec.trade,description:rec.description,keywords:rec.keywords,emails:rec.emails,phones:rec.phones,website:rec.website,area:rec.area,areas:rec.areas,insured:rec.insured,logo:rec.logo,source:'submission'};
   fetch(SUPABASE_URL+'/rest/v1/companies',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Prefer:'return=minimal'},body:JSON.stringify({data:rec2,status:'pending'})})
    .then(function(r){if(!r.ok)throw new Error('fail')})
    .then(function(){

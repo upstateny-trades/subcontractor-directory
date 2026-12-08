@@ -1,3 +1,5 @@
+const AREA_LIST = ["Brooklyn","Lakewood","New Jersey","New York City","Upstate New York","Monsey","Monroe","Catskills"];
+
 const DIRECTORY_DATA = [
  {
   "id": "d1",

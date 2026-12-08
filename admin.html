@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin - Subcontractor Directory</title>
-<link rel="stylesheet" href="styles.css?v=20261208a">
+<link rel="stylesheet" href="styles.css?v=20261208c">
 </head>
 <body>
 <div class="hazard"></div>
@@ -58,6 +58,7 @@
       <label for="e_emails">Email(s)</label><input type="text" id="e_emails" placeholder="a@x.com, b@x.com">
       <label for="e_phones">Phone(s)</label><input type="text" id="e_phones" placeholder="845-555-1234, 845-555-9999">
       <label for="e_area">Town / area</label><input type="text" id="e_area" placeholder="Monsey, Monroe...">
+      <label>Areas served</label><div class="area-checks" id="e_areas"></div>
       <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="e_insured" style="width:22px;height:22px"> Licensed &amp; insured</label>
       <label for="e_website">Website</label><input type="text" id="e_website" placeholder="https://yourcompany.com">
       <label for="e_logo">Logo / image</label>
@@ -78,8 +79,8 @@
 </main>
 <footer class="site"><a href="index.html">Back to the directory</a></footer>
 <div class="hazard"></div>
-<script src="config.js?v=20261208b"></script>
-<script src="data.js?v=20261208b"></script>
+<script src="config.js?v=20261208c"></script>
+<script src="data.js?v=20261208c"></script>
 <style>
 .alertbar{display:flex;align-items:center;gap:12px;justify-content:space-between;background:#fff1c2;border:2px solid var(--yellow);border-radius:8px;padding:12px 16px;margin:14px 0;font-weight:700;color:#5c4300}
 .alertbar.quiet{background:#eef3ee;border-color:#cfd9cf;color:#355;font-weight:600}
@@ -158,8 +159,9 @@ function toData(rec){var d=Object.assign({},rec);delete d.id;return d}
 
 function logoBox(c){return c.logo?'<div class="logo-box"><img src="'+c.logo+'" alt=""></div>':'<div class="logo-box"><span class="initial">'+esc(c.name.charAt(0).toUpperCase())+'</span></div>'}
 function contactHtml(c){return '<div class="contact">'+(c.description?'<div>'+esc(c.description)+'</div>':'')+(c.phones||[]).map(function(p){return '<div><span class="lbl">Call</span>'+esc(p)+'</div>'}).join('')+(c.emails||[]).map(function(e){return '<div><span class="lbl">Email</span>'+esc(e)+'</div>'}).join('')+(c.website?'<div><span class="lbl">Web</span>'+esc(c.website)+'</div>':'')+'</div>'}
+function areasHtml(c){return (c.areas&&c.areas.length)?' '+c.areas.map(function(a){return '<span class="area-badge">'+esc(a)+'</span>'}).join(' '):''}
 function itemHtml(c){
-  return '<div class="admin-item">'+logoBox(c)+'<div class="grow"><h3>'+esc(c.name)+'</h3><span class="trade-badge">'+esc(c.trade)+'</span>'+(c.insured?' <span class="ins-badge">Licensed &amp; insured</span>':'')+(c.area?' <span class="area-line">'+esc(c.area)+'</span>':'')+contactHtml(Object.assign({},c,{description:''}))+'</div>'+
+  return '<div class="admin-item">'+logoBox(c)+'<div class="grow"><h3>'+esc(c.name)+'</h3><span class="trade-badge">'+esc(c.trade)+'</span>'+(c.insured?' <span class="ins-badge">Licensed &amp; insured</span>':'')+areasHtml(c)+(c.area?' <span class="area-line">'+esc(c.area)+'</span>':'')+contactHtml(Object.assign({},c,{description:''}))+'</div>'
     '<div class="admin-actions"><button class="btn small" data-edit="'+esc(c.id)+'">Edit</button></div></div>';
 }
 function renderList(){
@@ -175,7 +177,7 @@ function renderPending(){
   var p=pending();
   var h=p.length?'<h3 style="margin:6px 0 4px">'+p.length+' submission'+(p.length===1?'':'s')+' waiting for review</h3>':'<div class="hint">Nothing waiting for review right now.</div>';
   h+=p.map(function(c){
-    return '<div class="admin-item">'+logoBox(c)+'<div class="grow"><h3>'+esc(c.name)+'</h3><span class="trade-badge">'+esc(c.trade)+'</span>'+contactHtml(c)+'</div>'+
+    return '<div class="admin-item">'+logoBox(c)+'<div class="grow"><h3>'+esc(c.name)+'</h3><span class="trade-badge">'+esc(c.trade)+'</span>'+areasHtml(c)+contactHtml(c)+'</div>'+
       '<div class="admin-actions"><button class="btn small" data-appr="'+esc(c.id)+'">Approve</button>'+
       '<button class="btn small ghost" data-pedit="'+esc(c.id)+'" style="color:var(--ink);border-color:var(--line)">Edit</button>'+
       '<button class="btn small reject" data-rej="'+esc(c.id)+'">Reject</button></div></div>';
@@ -199,13 +201,14 @@ var editId=null, editPendingMode=false, editLogo=null;
 function openEditor(id,isPending){
   editPendingMode=!!isPending;
   var list=isPending?pending():approved();
-  var c=id?list.filter(function(x){return x.id===id})[0]:{name:'',trade:'',description:'',keywords:'',emails:[],phones:[],logo:null};
+  var c=id?list.filter(function(x){return x.id===id})[0]:{name:'',trade:'',description:'',keywords:'',emails:[],phones:[],areas:[],logo:null};
   editId=id; editLogo=c.logo||null;
   $('edTitle').textContent=isPending?'Edit submission':(id?'Edit company':'Add company');
   $('e_trade').innerHTML='<option value="">Choose a trade...</option>'+TRADE_LIST.map(function(t){return '<option'+(t===c.trade?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'<option'+(c.trade==='Other'?' selected':'')+'>Other</option>';
   $('e_name').value=c.name; $('e_desc').value=c.description||''; $('e_keys').value=c.keywords||'';
   $('e_emails').value=(c.emails||[]).join(', '); $('e_phones').value=(c.phones||[]).join(', ');
   $('e_website').value=c.website||''; $('e_area').value=c.area||''; $('e_insured').checked=!!c.insured;
+  $('e_areas').innerHTML=AREA_LIST.map(function(a){var on=(c.areas||[]).indexOf(a)>=0;return '<label class="area-check"><input type="checkbox" value="'+esc(a)+'"'+(on?' checked':'')+'> '+esc(a)+'</label>'}).join('');
   $('e_logo').value=''; showPreview();
   $('e_delete').style.display=(id&&!isPending)?'inline-block':'none';
   $('editor').style.display='block'; msg('');
@@ -232,7 +235,7 @@ $('e_save').onclick=function(){
   var rec={name:name,trade:trade,
     description:$('e_desc').value.trim()||info.description||'',
     keywords:$('e_keys').value.trim()||info.keywords||'',
-    emails:splitList($('e_emails').value),phones:splitList($('e_phones').value),website:normUrl($('e_website').value),area:$('e_area').value.trim(),insured:$('e_insured').checked,logo:editLogo,source:'directory'};
+    emails:splitList($('e_emails').value),phones:splitList($('e_phones').value),website:normUrl($('e_website').value),area:$('e_area').value.trim(),areas:[].slice.call($('e_areas').querySelectorAll('input:checked')).map(function(i){return i.value}),insured:$('e_insured').checked,logo:editLogo,source:'directory'};
   var mx=0;ROWS.forEach(function(r){if(typeof r.sort==='number'&&r.sort>mx)mx=r.sort});
   var req;
   if(!editId){

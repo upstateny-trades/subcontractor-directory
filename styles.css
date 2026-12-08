@@ -120,3 +120,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
 
 .ins-badge{display:inline-block;background:#e3f6e8;color:#14753a;font-size:.7rem;font-weight:800;border-radius:4px;padding:2px 8px;margin:0 0 6px 6px;vertical-align:top}
 .area-line{font-size:.82rem;font-weight:600;color:var(--steel);margin:0 0 6px}
+.area-badge{display:inline-block;background:#e0ecff;color:#1d4ed8;font-size:.7rem;font-weight:800;border-radius:4px;padding:2px 8px;margin:0 4px 6px 0;vertical-align:top}
+.area-checks{display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 0 2px}
+.area-check{display:flex;align-items:center;gap:7px;font-weight:600;font-size:.92rem}
+.area-check input{width:18px;height:18px}
+.area-divider{grid-column:1/-1;font-weight:700;color:var(--muted);font-size:.9rem;border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
