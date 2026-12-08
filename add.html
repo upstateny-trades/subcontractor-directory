@@ -22,7 +22,7 @@
     <p class="sub">Fields marked * are required.</p>
 
     <form id="addform" name="company-submissions">
-      <p style="display:none"><input id="bot" tabindex="-1" autocomplete="off"></p>
+      <p style="display:none"><input type="checkbox" id="bot" tabindex="-1" autocomplete="off"></p>
 
       <label for="name">Company name *</label>
       <input type="text" id="name" name="name" required>
@@ -46,7 +46,7 @@
       <div class="hint">PNG or JPG. It is resized automatically.</div>
       <img id="logoPreview" class="logo-preview" alt="Logo preview">
 
-      <div class="notice ok" id="okbox">Thank you! Your company was submitted and is waiting for admin approval. It will appear in the directory once approved.</div>
+      <div class="notice ok" id="okbox">Thank you! Your company was submitted and is waiting for admin approval. Taking you back to the directory...</div>
       <div class="notice err" id="errbox">Please fill in the company name and trade.</div>
       <div class="notice err" id="sendfail">Sorry, we could not send it. Please check your internet connection and try again.</div>
 
@@ -58,7 +58,7 @@
 <div class="hazard"></div>
 <script src="data.js"></script>
 <script>
-var ADMIN_EMAIL='josephrap8932@gmail.com';
+var WEB3FORMS_KEY='2fdb1ce0-6199-4e01-9eb3-e44187e36e8b';
 var sel=document.getElementById('trade');
 sel.innerHTML='<option value="">Choose a trade...</option>'+TRADE_LIST.map(function(t){return '<option>'+t+'</option>'}).join('')+'<option>Other</option>';
 
@@ -99,26 +99,31 @@ document.getElementById('addform').addEventListener('submit',function(e){
   var btn=document.querySelector('#addform button[type=submit]');
   btn.disabled=true; btn.textContent='Sending...';
   document.getElementById('sendfail').style.display='none';
-  var fd=new FormData();
-  fd.append('_subject','New company for the directory: '+rec.name);
-  fd.append('_captcha','false'); fd.append('_template','table');
-  fd.append('Company name',rec.name); fd.append('Trade',rec.trade);
-  fd.append('Description',rec.description);
-  fd.append('Emails',rec.emails.join(', ')); fd.append('Phones',rec.phones.join(', '));
-  fd.append('Ready-to-add record',JSON.stringify({name:rec.name,trade:rec.trade,description:rec.description,keywords:rec.keywords,emails:rec.emails,phones:rec.phones,logo:null,source:'submission'}));
-  fd.append('_honey',document.getElementById('bot').value);
-  if(logoData){ try{ fd.append('attachment',dataURLtoBlob(logoData),'logo.jpg'); }catch(err){} }
-  fetch('https://formsubmit.co/ajax/'+ADMIN_EMAIL,{method:'POST',headers:{'Accept':'application/json'},body:fd})
+  var rec2={name:rec.name,trade:rec.trade,description:rec.description,keywords:rec.keywords,emails:rec.emails,phones:rec.phones,logo:rec.logo,source:'submission'};
+  var payload={
+    access_key:WEB3FORMS_KEY,
+    subject:'New company for the directory: '+rec.name,
+    from_name:'Subcontractor Directory',
+    botcheck:document.getElementById('bot').checked?'1':'',
+    'Company name':rec.name, 'Trade':rec.trade, 'Description':rec.description,
+    'Emails':rec.emails.join(', '), 'Phones':rec.phones.join(', '),
+    'Has logo':rec.logo?'yes (included in the record below)':'no',
+    'Ready-to-add record':JSON.stringify(rec2)
+  };
+  fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)})
    .then(function(r){return r.json()})
    .then(function(j){
-     if(!(j&&(j.success===true||j.success==='true')))throw new Error('fail');
+     if(!(j&&j.success))throw new Error('fail');
+     try{sessionStorage.setItem('scdir_thanks','1')}catch(e){}
      document.getElementById('okbox').style.display='block';
-     document.getElementById('addform').reset();
-     document.getElementById('logoPreview').style.display='none'; logoData=null;
+     document.getElementById('addform').style.display='none';
      window.scrollTo(0,0);
+     setTimeout(function(){location.href='index.html'},1200);
    })
-   .catch(function(){document.getElementById('sendfail').style.display='block'})
-   .then(function(){btn.disabled=false; btn.textContent='Submit for approval'});
+   .catch(function(){
+     document.getElementById('sendfail').style.display='block';
+     btn.disabled=false; btn.textContent='Submit for approval';
+   });
 });
 function dataURLtoBlob(u){var p=u.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),n=b.length,a=new Uint8Array(n);while(n--)a[n]=b.charCodeAt(n);return new Blob([a],{type:m})}
 </script>
