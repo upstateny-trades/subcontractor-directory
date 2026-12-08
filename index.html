@@ -18,7 +18,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 .card{position:relative}
-.card h3{padding-right:30px}
+.card h3{padding-right:64px}
+.card-fav{position:absolute;top:8px;right:44px;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--line);color:#9aa5b1;box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:pointer;padding:0;font-family:inherit}
+.card-fav:hover{background:#fdf8ec;border-color:#e8cf8f;color:#c98a04}
+.card-fav.on{color:#e8a712;border-color:#e8cf8f}
+.card-fav svg{width:17px;height:17px}
+.favtoast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:90;background:#2f3a45;color:#fff;padding:10px 18px;border-radius:999px;font-size:.9rem;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transition:opacity .25s;pointer-events:none;max-width:92vw;text-align:center}
+.mylistbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fdf6ee;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 14px}
+.mylistbar .ml-count{font-weight:700}
+.mylistbar .ml-actions{display:flex;gap:8px;flex-wrap:wrap}
 .card-share{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--line);color:#25D366;box-shadow:0 1px 2px rgba(0,0,0,.08);text-decoration:none;cursor:pointer;padding:0;font-family:inherit}
 .card.shared{box-shadow:0 0 0 3px rgba(37,211,102,.55),0 2px 8px rgba(0,0,0,.12);transition:box-shadow .3s}
 .share-menu{position:fixed;z-index:80;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);padding:6px;min-width:180px}
@@ -65,6 +73,7 @@ footer.site a.foot-share svg{width:20px;height:20px;fill:currentColor}
       <div class="menuwrap">
         <button type="button" class="dotsbtn" id="dotsbtn" aria-label="Menu" aria-expanded="false">&#8942;</button>
         <div class="dotsmenu" id="dotsmenu" style="display:none">
+          <a href="#" id="mylist">&#9734; My list (<span id="favcount">0</span>)</a>
           <a href="add.html">+ Add your company</a>
           <a href="about.html">About</a>
           <a href="privacy.html">Privacy</a>
@@ -84,6 +93,7 @@ footer.site a.foot-share svg{width:20px;height:20px;fill:currentColor}
     <div id="helpres" aria-live="polite"></div>
   </section>
   <div class="results-meta" id="meta"></div>
+  <div class="mylistbar" id="mylistbar" style="display:none"><span class="ml-count" id="mylistcount"></span><span class="ml-actions"><button type="button" class="btn" id="sharelist">Share list</button><button type="button" class="btn ghost" id="showall">Show all</button></span></div>
   <div class="grid" id="grid"></div>
   <div class="showmore" id="morewrap" style="display:none"><button type="button" class="btn" id="morebtn">Show more</button></div>
   <div class="empty" id="empty" style="display:none">
@@ -112,7 +122,7 @@ footer.site a.foot-share svg{width:20px;height:20px;fill:currentColor}
 <script src="data.js?v=20261208d"></script>
 <script>
 var ALL=DIRECTORY_DATA.slice();
-var state={q:'',trade:'',area:''};
+var state={q:'',trade:'',area:'',favsOnly:false};
 
 function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 
@@ -129,6 +139,38 @@ var IC_SMS='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
 var IC_WA='<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2.5a9.5 9.5 0 00-8.2 14.3L2.5 21.5l4.8-1.250A9.500 9.500 0 1012 2.500z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path transform="translate(6.2 6.2) scale(.5)" fill="currentColor" d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z"/></svg>';
 var SITE_URL='https://heimishconstruction.com';
 var IC_SHARE='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 16.1c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 1015 5c0 .24.04.47.09.7L8.04 9.81a3 3 0 100 4.38l7.12 4.17c-.05.21-.08.43-.08.65A2.92 2.92 0 1018 16.1z"/></svg>';
+var IC_STAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.9 6.26 6.6.56-5 4.4 1.5 6.44L12 16.9l-6 3.26 1.5-6.44-5-4.4 6.6-.56L12 2.5z"/></svg>';
+var IC_STAR_ON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.26 6.6.56-5 4.4 1.5 6.44L12 16.9l-6 3.26 1.5-6.44-5-4.4 6.6-.56L12 2.5z"/></svg>';
+var FAV_KEY='scdir_favs';
+var favs=[];
+try{favs=JSON.parse(localStorage.getItem(FAV_KEY))||[]}catch(e){favs=[]}
+if(!Array.isArray(favs))favs=[];
+function saveFavs(){try{localStorage.setItem(FAV_KEY,JSON.stringify(favs))}catch(e){}}
+function isFav(c){return favs.indexOf(String(c.id))>=0}
+function toggleFav(c){
+  var id=String(c.id),i=favs.indexOf(id),added=i<0;
+  if(added)favs.push(id);else favs.splice(i,1);
+  saveFavs();
+  track('favorite',c.name,added?'add':'remove');
+  return added;
+}
+var favToastEl=null,favToastT=null;
+function favToast(msg){
+  if(!favToastEl){favToastEl=document.createElement('div');favToastEl.className='favtoast';document.body.appendChild(favToastEl)}
+  favToastEl.textContent=msg;
+  favToastEl.style.opacity='1';
+  clearTimeout(favToastT);
+  favToastT=setTimeout(function(){favToastEl.style.opacity='0'},2800);
+}
+function updateFavUI(){
+  var n=favs.length;
+  document.getElementById('favcount').textContent=n;
+  document.getElementById('mylistbar').style.display=state.favsOnly?'flex':'none';
+  if(state.favsOnly){
+    var n2=ALL.filter(function(c){return isFav(c)}).length;
+    document.getElementById('mylistcount').textContent='My list: '+n2+(n2===1?' company':' companies')+' saved on this phone';
+  }
+}
 var MAIL_BODY=encodeURIComponent('Hi, I got your information from the Heimish Construction website.');
 function card(c){
   var qmsg=encodeURIComponent('Hi '+c.name+', I found you on the Heimish Construction Subcontractor Directory (heimishconstruction.com) and would like a quote. Please get back to me when you can. Thank you.');
@@ -149,7 +191,8 @@ function card(c){
   var emails=c.emails.map(function(e){return '<div><span class="lbl" role="img" aria-label="Email" title="Email"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="vertical-align:-3px"><path d="M20 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V6a2 2 0 00-2-2zm0 4.2l-8 5-8-5V6l8 5 8-5z"/></svg></span><a href="mailto:'+esc(e)+'?subject='+encodeURIComponent('Work inquiry from the directory')+'&body='+MAIL_BODY+'">'+esc(e)+'</a></div>'}).join('');
   var site=c.website?'<div><span class="lbl" role="img" aria-label="Website" title="Website"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="vertical-align:-3px"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm6.9 9h-3a15.7 15.7 0 00-1.2-5.2A8 8 0 0118.9 11zM12 4c.8 1 1.7 3.1 2 7h-4c.3-3.900 1.200-6 2-7zM4.1 13h3a15.700 15.700 0 001.200 5.200A8 8 0 014.100 13zm3-2h-3a8 8 0 014.200-5.200A15.700 15.700 0 007.100 11zM12 20c-.8-1-1.700-3.100-2-7h4c-.3 3.900-1.200 6-2 7zm2.700-1.800c.7-1.400 1.100-3.200 1.200-5.200h3a8 8 0 01-4.200 5.200z"/></svg></span><a href="'+esc(c.website)+'" target="_blank" rel="noopener">'+esc(c.website.replace(/^https?:\/\//,''))+'</a></div>':'';
   var share='<button type="button" class="card-share" data-share="'+esc(c.id)+'" aria-label="Share '+esc(c.name)+'" title="Share">'+IC_SHARE+'</button>';
-  return '<div class="card" id="c-'+esc(c.id)+'">'+share+logo+'<div class="card-body"><h3>'+esc(c.name)+'</h3>'+
+  var fav='<button type="button" class="card-fav'+(isFav(c)?' on':'')+'" data-fav="'+esc(c.id)+'" aria-label="Save '+esc(c.name)+' to my list" title="Save to my list">'+(isFav(c)?IC_STAR_ON:IC_STAR)+'</button>';
+  return '<div class="card" id="c-'+esc(c.id)+'">'+share+fav+logo+'<div class="card-body"><h3>'+esc(c.name)+'</h3>'+
     '<span class="trade-badge">'+esc(c.trade)+'</span>'+(c.insured?'<span class="ins-badge">&#10003; Licensed &amp; insured</span>':'')+((c.areas||[]).length?'<div>'+(c.areas||[]).map(function(a){return '<span class="area-badge">'+esc(a)+'</span>'}).join('')+'</div>':'')+(c.area?'<div class="area-line">Area: '+esc(c.area)+'</div>':'')+
     '<p class="desc">'+esc(c.description)+'</p>'+
     '<div class="contact">'+phones+emails+site+'</div></div></div>';
@@ -161,6 +204,7 @@ function draw(){
   var list=ALL.filter(function(c){
     return (!state.trade||c.trade===state.trade)&&matches(c,state.q);
   });
+  if(state.favsOnly)list=list.filter(function(c){return isFav(c)});
   list.sort(function(a,b){
     if(a.trade!==b.trade)return tIdx(a.trade)-tIdx(b.trade);
     return a.name.localeCompare(b.name);
@@ -181,8 +225,12 @@ function draw(){
   }
   var shownCount=Math.min(list.length,shown);
   document.getElementById('grid').innerHTML=html;
-  document.getElementById('empty').style.display=list.length?'none':'block';
+  var emptyEl=document.getElementById('empty');
+  if(state.favsOnly)emptyEl.innerHTML='<h3>My list is empty</h3><p>Tap the star on any company to save it here, on this phone. No sign-in needed.</p>';
+  emptyEl.style.display=list.length?'none':'block';
+  updateFavUI();
   document.getElementById('meta').textContent=
+    (state.favsOnly?'My list: ':'')+
     list.length+(list.length===1?' company':' companies')+
     (state.trade?' in '+state.trade:'')+(state.q?' matching "'+state.q+'"':'')+
     (state.area?' - '+listed+' listed for '+state.area:'')+
@@ -251,6 +299,29 @@ document.getElementById('backtop').onclick=function(e){
   e.preventDefault();closeDots();
   window.scrollTo({top:0,behavior:'smooth'});
 };
+document.getElementById('mylist').onclick=function(e){
+  e.preventDefault();closeDots();
+  state.favsOnly=!state.favsOnly;
+  if(state.favsOnly){state.q='';state.trade='';state.area='';document.getElementById('q').value='';renderChips();renderAreaChips()}
+  render();
+  if(state.favsOnly)setTimeout(function(){document.getElementById('mylistbar').scrollIntoView({behavior:'smooth',block:'start'})},100);
+};
+document.getElementById('showall').onclick=function(){state.favsOnly=false;render()};
+function shareMyList(){
+  var favcos=ALL.filter(function(c){return isFav(c)});
+  if(!favcos.length)return;
+  favcos.sort(function(a,b){
+    if(a.trade!==b.trade)return tIdx(a.trade)-tIdx(b.trade);
+    return a.name.localeCompare(b.name);
+  });
+  var lines=favcos.map(function(c,i){
+    var ph=(c.phones||[])[0]||'';
+    return (i+1)+'. '+c.name+' ('+c.trade+')'+(ph?' - '+ph:'');
+  });
+  var info={subject:'My subcontractor list',text:'My subcontractor list from the Heimish Construction Subcontractor Directory:\n'+lines.join('\n'),link:SITE_URL};
+  doShare(info,document.getElementById('sharelist'));
+}
+document.getElementById('sharelist').onclick=function(){track('share',null,'mylist');shareMyList()};
 
 var t,lastTrackedQ='';
 document.getElementById('q').addEventListener('input',function(e){
@@ -312,6 +383,25 @@ document.addEventListener('click',function(e){
   if(shareMenuEl&&!e.target.closest('.share-menu')&&!e.target.closest('.card-share')&&!e.target.closest('#footshare'))closeShareMenu();
 });
 document.getElementById('grid').addEventListener('click',function(e){
+  var fb=e.target.closest('.card-fav');
+  if(fb){
+    var fid=fb.getAttribute('data-fav'),fc=null;
+    ALL.forEach(function(x){if(String(x.id)===fid)fc=x});
+    if(fc){
+      var added=toggleFav(fc);
+      if(state.favsOnly){draw()}else{
+        fb.classList.toggle('on',added);
+        fb.innerHTML=added?IC_STAR_ON:IC_STAR;
+        updateFavUI();
+      }
+      if(added){
+        var seen=null;try{seen=localStorage.getItem('scdir_favsaved')}catch(e){}
+        if(!seen){try{localStorage.setItem('scdir_favsaved','1')}catch(e){}
+          favToast('Saved. Find it anytime in the menu under My list.')}
+      }
+    }
+    return;
+  }
   var pb=e.target.closest('.pb');
   if(pb){
     var cardEl=e.target.closest('.card'),cn='';
@@ -360,6 +450,13 @@ renderChips();
 renderAreaChips();
 render();
 openShared();
+updateFavUI();
+try{
+  if(!localStorage.getItem('scdir_favhint')){
+    localStorage.setItem('scdir_favhint','1');
+    setTimeout(function(){if(!favs.length)favToast('New: tap the star on a company to save it to My list.')},1200);
+  }
+}catch(e){}
 track('page_view',null,sharedId()||null);
 // Live list from the server (approved companies). If it cannot be reached, the built-in list above stays.
 fetch(SUPABASE_URL+'/rest/v1/companies?select=id,data,sort,created_at&status=eq.approved&order=sort.asc.nullslast,created_at.asc&limit=2000',{headers:{apikey:SUPABASE_KEY}})
@@ -368,7 +465,7 @@ fetch(SUPABASE_URL+'/rest/v1/companies?select=id,data,sort,created_at&status=eq.
    if(!Array.isArray(rows)||!rows.length)return;
    ALL=rows.map(rowToCompany).filter(function(c){return c.name});
    document.getElementById('footcount').textContent=ALL.length+' companies across '+TRADE_LIST.length+' trades';
-   renderChips();renderAreaChips();render();
+   renderChips();renderAreaChips();render();updateFavUI();
    openShared();
  }).catch(function(){});
 try{if(sessionStorage.getItem('scdir_thanks')){sessionStorage.removeItem('scdir_thanks');document.getElementById('thanks').style.display='block'}}catch(e){}
