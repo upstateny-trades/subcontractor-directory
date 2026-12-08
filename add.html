@@ -3,17 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Add your company - Subcontractor Directory</title>
-<link rel="stylesheet" href="styles.css?v=20261208c">
+<title>Add your company - Heimish Construction</title>
+<link rel="stylesheet" href="styles.css?v=20261208d">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body>
 <div class="hazard"></div>
 <header class="site">
   <div class="header-inner">
-    <div class="kicker">Subcontractor Directory</div>
-    <h1 class="logo">Add your <span class="accent">company</span></h1>
-    <p class="tagline">List your company in the directory. Every submission is reviewed by the admin before it appears.</p>
-    <div class="header-actions"><a class="btn ghost" href="index.html">&larr; Back to directory</a></div>
+    <img class="brand-logo" src="logo.png" alt="Heimish Construction logo">
+    <div class="header-text">
+      <div class="kicker">Heimish Construction</div>
+      <h1 class="logo">Add your <span class="accent">company</span></h1>
+      <p class="tagline">List your company in the directory. Every submission is reviewed by the admin before it appears.</p>
+      <div class="header-actions"><a class="btn ghost" href="index.html">&larr; Back to directory</a></div>
+    </div>
   </div>
 </header>
 <main>
@@ -71,8 +78,8 @@
 </main>
 <footer class="site"><a href="index.html">Back to the directory</a></footer>
 <div class="hazard"></div>
-<script src="config.js?v=20261208c"></script>
-<script src="data.js?v=20261208c"></script>
+<script src="config.js?v=20261208d"></script>
+<script src="data.js?v=20261208d"></script>
 <script>
 var WEB3FORMS_KEY='2fdb1ce0-6199-4e01-9eb3-e44187e36e8b';
 document.getElementById('areas').innerHTML=AREA_LIST.map(function(a){return '<label class="area-check"><input type="checkbox" value="'+a+'"> '+a+'</label>'}).join('');
@@ -129,7 +136,7 @@ document.getElementById('addform').addEventListener('submit',function(e){
    .then(function(){
      // Best effort heads-up email. The submission itself is already saved on the server.
      try{fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({
-       access_key:WEB3FORMS_KEY,subject:'New company waiting for approval: '+rec.name,from_name:'Subcontractor Directory',
+       access_key:WEB3FORMS_KEY,subject:'New company waiting for approval: '+rec.name,from_name:'Heimish Construction',
        botcheck:document.getElementById('bot').checked?'1':'',
        'Message':'A new company was submitted and is waiting for your approval. Open the admin page, log in, and approve or reject it under Pending approvals.',
        'Company name':rec.name,'Trade':rec.trade})}).catch(function(){})}catch(e){}

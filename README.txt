@@ -1,4 +1,4 @@
-SUBCONTRACTOR DIRECTORY - website on GitHub Pages
+HEIMISH CONSTRUCTION - subcontractor directory website on GitHub Pages
 
 Files
 - index.html    Directory home. Loads the live list from the server.

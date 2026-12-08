@@ -3,25 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Upstate NY Subcontractor Directory</title>
+<title>Heimish Construction</title>
 <meta property="og:type" content="website">
-<meta property="og:title" content="Upstate NY Subcontractor Directory">
+<meta property="og:title" content="Heimish Construction">
 <meta property="og:description" content="Find trusted subcontractors for every trade in Monsey, Monroe and Upstate New York. Search by trade, concept or business name.">
 <meta property="og:url" content="https://upstateny-trades.github.io/subcontractor-directory/">
 <meta property="og:image" content="https://upstateny-trades.github.io/subcontractor-directory/preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Find trusted subcontractors for every trade in Monsey, Monroe and Upstate New York. Search by trade, concept or business name.">
-<link rel="stylesheet" href="styles.css?v=20261208c">
+<link rel="stylesheet" href="styles.css?v=20261208d">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body>
 <div class="hazard"></div>
 <header class="site">
   <div class="header-inner">
-    <div class="kicker">Monsey &bull; Monroe &bull; Upstate New York</div>
-    <h1 class="logo">Subcontractor <span class="accent">Directory</span></h1>
-    <p class="tagline">Find trusted subcontractors for every trade, from plans and permits to painting and cleaning. Search by trade, concept or business name.</p>
-    <div class="header-actions">
-      <a class="btn" href="add.html">+ Add your company</a>
+    <img class="brand-logo" src="logo.png" alt="Heimish Construction logo">
+    <div class="header-text">
+      <div class="kicker">Monsey &bull; Monroe &bull; Upstate New York</div>
+      <h1 class="logo">Heimish <span class="accent">Construction</span></h1>
+      <p class="tagline">Find trusted subcontractors for every trade, from plans and permits to painting and cleaning. Search by trade, concept or business name.</p>
+      <div class="header-actions">
+        <a class="btn" href="add.html">+ Add your company</a>
+      </div>
     </div>
   </div>
 </header>
@@ -64,8 +71,8 @@
   <span id="footcount"></span> &bull; <a href="add.html">Add your company</a> &bull; <a href="admin.html">Admin</a>
 </footer>
 <div class="hazard"></div>
-<script src="config.js?v=20261208c"></script>
-<script src="data.js?v=20261208c"></script>
+<script src="config.js?v=20261208d"></script>
+<script src="data.js?v=20261208d"></script>
 <script>
 var ALL=DIRECTORY_DATA.slice();
 var state={q:'',trade:'',area:''};
@@ -83,7 +90,7 @@ function matches(c,q){
 var IC_CALL='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z"/></svg>';
 var IC_SMS='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H8l-5 4V5a2 2 0 011-2z"/></svg>';
 var IC_WA='<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2.5a9.5 9.5 0 00-8.2 14.3L2.5 21.5l4.8-1.250A9.500 9.500 0 1012 2.500z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path transform="translate(6.2 6.2) scale(.5)" fill="currentColor" d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z"/></svg>';
-var MAIL_BODY=encodeURIComponent('Hi, I got your information from the Upstate NY Subcontractor Directory website.');
+var MAIL_BODY=encodeURIComponent('Hi, I got your information from the Heimish Construction website.');
 function card(c){
   var logo=c.logo
     ?'<div class="logo-box"><img src="'+c.logo+'" alt=""></div>'

@@ -3,17 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin - Subcontractor Directory</title>
-<link rel="stylesheet" href="styles.css?v=20261208c">
+<title>Admin - Heimish Construction</title>
+<link rel="stylesheet" href="styles.css?v=20261208d">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body>
 <div class="hazard"></div>
 <header class="site">
   <div class="header-inner">
-    <div class="kicker">Subcontractor Directory</div>
-    <h1 class="logo">Admin <span class="accent">panel</span></h1>
-    <p class="tagline">Edit any company, add logos, add or remove companies.</p>
-    <div class="header-actions"><a class="btn ghost" href="index.html">&larr; Back to directory</a></div>
+    <img class="brand-logo" src="logo.png" alt="Heimish Construction logo">
+    <div class="header-text">
+      <div class="kicker">Heimish Construction</div>
+      <h1 class="logo">Admin <span class="accent">panel</span></h1>
+      <p class="tagline">Edit any company, add logos, add or remove companies.</p>
+      <div class="header-actions"><a class="btn ghost" href="index.html">&larr; Back to directory</a></div>
+    </div>
   </div>
 </header>
 <main>
@@ -79,8 +86,8 @@
 </main>
 <footer class="site"><a href="index.html">Back to the directory</a></footer>
 <div class="hazard"></div>
-<script src="config.js?v=20261208c"></script>
-<script src="data.js?v=20261208c"></script>
+<script src="config.js?v=20261208d"></script>
+<script src="data.js?v=20261208d"></script>
 <style>
 .alertbar{display:flex;align-items:center;gap:12px;justify-content:space-between;background:#fff1c2;border:2px solid var(--yellow);border-radius:8px;padding:12px 16px;margin:14px 0;font-weight:700;color:#5c4300}
 .alertbar.quiet{background:#eef3ee;border-color:#cfd9cf;color:#355;font-weight:600}
@@ -134,7 +141,7 @@ function beep(){try{var C=window.AudioContext||window.webkitAudioContext,a=new C
 function toast(t){var x=$('toast');x.textContent=t;x.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){x.style.display='none'},8000)}
 function updateAlerts(){
   var p=pending(),n=p.length,bar=$('alertBar');
-  document.title=(n?'('+n+') ':'')+'Admin - Subcontractor Directory';
+  document.title=(n?'('+n+') ':'')+'Admin - Heimish Construction';
   var seen=[];try{seen=JSON.parse(localStorage.getItem(SEEN_KEY))||[]}catch(e){}
   var fresh=p.filter(function(c){return seen.indexOf(c.id)<0});
   if(n){bar.className='alertbar';$('alertText').textContent=n+' compan'+(n===1?'y is':'ies are')+' waiting for your approval'+(fresh.length&&fresh.length<n?' ('+fresh.length+' new)':'');$('alertGo').style.display=''}
