@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Upstate NY Subcontractor Directory</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Upstate NY Subcontractor Directory">
+<meta property="og:description" content="Find trusted subcontractors for every trade in Monsey, Monroe and Upstate New York. Search by trade, concept or business name.">
+<meta property="og:url" content="https://upstateny-trades.github.io/subcontractor-directory/">
+<meta property="og:image" content="https://upstateny-trades.github.io/subcontractor-directory/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Find trusted subcontractors for every trade in Monsey, Monroe and Upstate New York. Search by trade, concept or business name.">
+<link rel="stylesheet" href="styles.css?v=20261208c">
+</head>
+<body>
+<div class="hazard"></div>
+<header class="site">
+  <div class="header-inner">
+    <div class="kicker">Monsey &bull; Monroe &bull; Upstate New York</div>
+    <h1 class="logo">Subcontractor <span class="accent">Directory</span></h1>
+    <p class="tagline">Find trusted subcontractors for every trade, from plans and permits to painting and cleaning. Search by trade, concept or business name.</p>
+    <div class="header-actions">
+      <a class="btn" href="add.html">+ Add your company</a>
+    </div>
+  </div>
+</header>
+<div class="searchband">
+  <div class="search-inner">
+    <div class="searchbar">
+      <input id="q" type="text" placeholder="Search a trade, concept or business name... try &quot;stucco&quot;, &quot;fence&quot;, &quot;dumpster&quot;" autocomplete="off">
+      <div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></div>
+    </div>
+    <div class="band-actions">
+      <div class="filterwrap">
+        <button type="button" class="btn filterbtn" id="filterbtn" aria-expanded="false">Filter: <span id="filterlabel">All trades</span> &#9662;</button>
+        <div class="filterpanel" id="filterpanel" style="display:none"></div>
+      </div>
+      <div class="filterwrap">
+        <button type="button" class="btn filterbtn" id="areabtn" aria-expanded="false">Area: <span id="arealabel">All areas</span> &#9662;</button>
+        <div class="filterpanel" id="areapanel" style="display:none"></div>
+      </div>
+      <div class="menuwrap">
+        <button type="button" class="dotsbtn" id="dotsbtn" aria-label="Menu" aria-expanded="false">&#8942;</button>
+        <div class="dotsmenu" id="dotsmenu" style="display:none">
+          <a href="add.html">+ Add your company</a>
+          <a href="admin.html">Admin</a>
+          <a href="#" id="backtop">Back to top &#8593;</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<main>
+  <div class="notice ok" id="thanks" style="display:none">Thank you! Your company was sent to the admin for approval.</div>
+  <div class="results-meta" id="meta"></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none">
+    <h3>No matches</h3>
+    <p>Try a different trade or concept, or <a href="add.html">add the company</a> yourself.</p>
+  </div>
+</main>
+<footer class="site">
+  <span id="footcount"></span> &bull; <a href="add.html">Add your company</a> &bull; <a href="admin.html">Admin</a>
+</footer>
+<div class="hazard"></div>
+<script src="config.js?v=20261208c"></script>
+<script src="data.js?v=20261208c"></script>
+<script>
+var ALL=DIRECTORY_DATA.slice();
+var state={q:'',trade:'',area:''};
+
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+function haystack(c){return (c.name+' '+c.trade+' '+c.description+' '+(c.keywords||'')+' '+(c.area||'')+' '+(c.areas||[]).join(' ')).toLowerCase()}
+
+function matches(c,q){
+  if(!q)return true;
+  var h=haystack(c);
+  return q.toLowerCase().split(/\s+/).every(function(w){return h.indexOf(w)!==-1});
+}
+
+var IC_CALL='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z"/></svg>';
+var IC_SMS='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H8l-5 4V5a2 2 0 011-2z"/></svg>';
+var IC_WA='<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2.5a9.5 9.5 0 00-8.2 14.3L2.5 21.5l4.8-1.250A9.500 9.500 0 1012 2.500z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path transform="translate(6.2 6.2) scale(.5)" fill="currentColor" d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z"/></svg>';
+var MAIL_BODY=encodeURIComponent('Hi, I got your information from the Upstate NY Subcontractor Directory website.');
+function card(c){
+  var logo=c.logo
+    ?'<div class="logo-box"><img src="'+c.logo+'" alt=""></div>'
+    :'<div class="logo-box"><span class="initial">'+esc(c.name.charAt(0).toUpperCase())+'</span></div>';
+  var phones=c.phones.map(function(p){
+    var base=p.replace(/\s*(ext\.?|extension|x)\s*\d+\s*$/i,'');
+    var num=base.replace(/[^0-9+]/g,'');
+    var wa=num.replace(/[^0-9]/g,''); if(wa.length===10)wa='1'+wa;
+    return '<div class="prow"><a href="tel:'+esc(num)+'" class="phone-link">'+esc(p)+'</a>'+
+      '<span class="pbtns">'+
+      '<a class="pb call" href="tel:'+esc(num)+'" aria-label="Call '+esc(p)+'" title="Call">'+IC_CALL+'<span>Call</span></a>'+
+      '<a class="pb sms" href="sms:'+esc(num)+'" aria-label="Text '+esc(p)+'" title="Text">'+IC_SMS+'<span>Text</span></a>'+
+      '<a class="pb wa" href="https://wa.me/'+wa+'" target="_blank" rel="noopener" aria-label="WhatsApp '+esc(p)+'" title="WhatsApp">'+IC_WA+'<span>WhatsApp</span></a>'+
+      '</span></div>';
+  }).join('');
+  var emails=c.emails.map(function(e){return '<div><span class="lbl">Email</span><a href="mailto:'+esc(e)+'?subject='+encodeURIComponent('Work inquiry from the directory')+'&body='+MAIL_BODY+'">'+esc(e)+'</a></div>'}).join('');
+  var site=c.website?'<div><span class="lbl">Web</span><a href="'+esc(c.website)+'" target="_blank" rel="noopener">'+esc(c.website.replace(/^https?:\/\//,''))+'</a></div>':'';
+  return '<div class="card">'+logo+'<div class="card-body"><h3>'+esc(c.name)+'</h3>'+
+    '<span class="trade-badge">'+esc(c.trade)+'</span>'+(c.insured?'<span class="ins-badge">&#10003; Licensed &amp; insured</span>':'')+((c.areas||[]).length?'<div>'+(c.areas||[]).map(function(a){return '<span class="area-badge">'+esc(a)+'</span>'}).join('')+'</div>':'')+(c.area?'<div class="area-line">Area: '+esc(c.area)+'</div>':'')+
+    '<p class="desc">'+esc(c.description)+'</p>'+
+    '<div class="contact">'+phones+emails+site+'</div></div></div>';
+}
+function render(){
+  var list=ALL.filter(function(c){
+    return (!state.trade||c.trade===state.trade)&&matches(c,state.q);
+  });
+  list.sort(function(a,b){
+    if(a.trade!==b.trade)return tIdx(a.trade)-tIdx(b.trade);
+    return a.name.localeCompare(b.name);
+  });
+  var html,listed=0;
+  if(state.area){
+    var inArea=list.filter(function(c){return (c.areas||[]).indexOf(state.area)>=0});
+    var rest=list.filter(function(c){return (c.areas||[]).indexOf(state.area)<0});
+    listed=inArea.length;
+    html=inArea.map(card).join('');
+    if(rest.length)html+='<div class="area-divider">'+(inArea.length?'Companies below have not listed their service areas yet':'No companies have listed '+esc(state.area)+' yet. These companies have not listed their service areas:')+'</div>'+rest.map(card).join('');
+  }else{
+    html=list.map(card).join('');
+  }
+  document.getElementById('grid').innerHTML=html;
+  document.getElementById('empty').style.display=list.length?'none':'block';
+  document.getElementById('meta').textContent=
+    list.length+(list.length===1?' company':' companies')+
+    (state.trade?' in '+state.trade:'')+(state.q?' matching "'+state.q+'"':'')+
+    (state.area?' - '+listed+' listed for '+state.area:'');
+}
+
+function tIdx(t){var i=TRADE_LIST.indexOf(t);return i<0?TRADE_LIST.length:i}
+function renderChips(){
+  var trades=TRADE_LIST.filter(function(t){return ALL.some(function(c){return c.trade===t})});
+  ALL.forEach(function(c){if(trades.indexOf(c.trade)<0)trades.push(c.trade)});
+  var html='<button type="button" class="fopt'+(state.trade===''?' active':'')+'" data-t="">All trades ('+ALL.length+')</button>';
+  html+=trades.map(function(t){
+    var n=ALL.filter(function(c){return c.trade===t}).length;
+    return '<button type="button" class="fopt'+(state.trade===t?' active':'')+'" data-t="'+esc(t)+'">'+esc(t)+' ('+n+')</button>';
+  }).join('');
+  var el=document.getElementById('filterpanel');
+  el.innerHTML=html;
+  document.getElementById('filterlabel').textContent=state.trade||'All trades';
+  el.querySelectorAll('.fopt').forEach(function(b){
+    b.onclick=function(){state.trade=b.getAttribute('data-t');renderChips();render();closePanel()};
+  });
+}
+function closePanel(){document.getElementById('filterpanel').style.display='none';document.getElementById('filterbtn').setAttribute('aria-expanded','false')}
+function closeAreaPanel(){document.getElementById('areapanel').style.display='none';document.getElementById('areabtn').setAttribute('aria-expanded','false')}
+document.getElementById('filterbtn').onclick=function(e){
+  e.stopPropagation();
+  closeDots();closeAreaPanel();
+  var p=document.getElementById('filterpanel'),open=p.style.display!=='none';
+  p.style.display=open?'none':'block';this.setAttribute('aria-expanded',String(!open));
+};
+document.getElementById('areabtn').onclick=function(e){
+  e.stopPropagation();
+  closeDots();closePanel();
+  var p=document.getElementById('areapanel'),open=p.style.display!=='none';
+  p.style.display=open?'none':'block';this.setAttribute('aria-expanded',String(!open));
+};
+document.addEventListener('click',function(e){if(!e.target.closest('.filterwrap')){closePanel();closeAreaPanel()}});
+
+function renderAreaChips(){
+  var html='<button type="button" class="fopt'+(state.area===''?' active':'')+'" data-a="">All areas</button>';
+  html+=AREA_LIST.map(function(a){
+    var n=ALL.filter(function(c){return (c.areas||[]).indexOf(a)>=0}).length;
+    return '<button type="button" class="fopt'+(state.area===a?' active':'')+'" data-a="'+esc(a)+'">'+esc(a)+' ('+n+')</button>';
+  }).join('');
+  var el=document.getElementById('areapanel');
+  el.innerHTML=html;
+  document.getElementById('arealabel').textContent=state.area||'All areas';
+  el.querySelectorAll('.fopt').forEach(function(b){
+    b.onclick=function(){state.area=b.getAttribute('data-a');renderAreaChips();render();closeAreaPanel()};
+  });
+}
+
+function closeDots(){document.getElementById('dotsmenu').style.display='none';document.getElementById('dotsbtn').setAttribute('aria-expanded','false')}
+document.getElementById('dotsbtn').onclick=function(e){
+  e.stopPropagation();
+  var m=document.getElementById('dotsmenu'),open=m.style.display!=='none';
+  closePanel();
+  m.style.display=open?'none':'block';this.setAttribute('aria-expanded',String(!open));
+};
+document.addEventListener('click',function(e){if(!e.target.closest('.menuwrap'))closeDots()});
+document.getElementById('backtop').onclick=function(e){
+  e.preventDefault();closeDots();
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+
+var t;
+document.getElementById('q').addEventListener('input',function(e){
+  clearTimeout(t);
+  t=setTimeout(function(){state.q=e.target.value.trim();render()},120);
+});
+
+document.getElementById('footcount').textContent=ALL.length+' companies across '+TRADE_LIST.length+' trades';
+renderChips();
+renderAreaChips();
+render();
+// Live list from the server (approved companies). If it cannot be reached, the built-in list above stays.
+fetch(SUPABASE_URL+'/rest/v1/companies?select=id,data,sort,created_at&status=eq.approved&order=sort.asc.nullslast,created_at.asc&limit=2000',{headers:{apikey:SUPABASE_KEY}})
+ .then(function(r){if(!r.ok)throw 0;return r.json()})
+ .then(function(rows){
+   if(!Array.isArray(rows)||!rows.length)return;
+   ALL=rows.map(rowToCompany).filter(function(c){return c.name});
+   document.getElementById('footcount').textContent=ALL.length+' companies across '+TRADE_LIST.length+' trades';
+   renderChips();renderAreaChips();render();
+ }).catch(function(){});
+try{if(sessionStorage.getItem('scdir_thanks')){sessionStorage.removeItem('scdir_thanks');document.getElementById('thanks').style.display='block'}}catch(e){}
+</script>
+</body>
+</html>
