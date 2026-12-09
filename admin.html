@@ -38,6 +38,21 @@
   <div id="panel" style="display:none">
     <div id="alertBar" class="alertbar" style="display:none" role="status"><span id="alertText"></span><button class="btn small" id="alertGo">Review</button></div>
     <div id="toast" class="toast" style="display:none"></div>
+    <div class="admin-toolbar">
+      <button class="btn small ghost" id="homeBtn" style="color:var(--ink);border-color:var(--line);display:none">&larr; Admin home</button>
+      <strong id="changeCount"></strong>
+      <span style="flex:1"></span>
+      <button class="btn small ghost" id="refreshBtn" style="color:var(--ink);border-color:var(--line)">Refresh</button>
+      <button class="btn small ghost" id="logout" style="color:var(--ink);border-color:var(--line)">Log out</button>
+    </div>
+    <div class="notice ok" id="msgok"></div>
+    <div class="notice err" id="msgerr"></div>
+
+    <div id="viewHome">
+    <div class="homebtns">
+      <button class="homebtn" id="goCompanies"><span class="hb-t">All companies</span><span class="hb-s" id="hbCompanies">See, edit and approve</span></button>
+      <button class="homebtn" id="goStats"><span class="hb-t">Stats</span><span class="hb-s">Visits, searches and clicks for each company</span></button>
+    </div>
     <div class="notice info" id="howto" style="display:block">Changes here go live for everyone right away. New companies from the Add form wait under <b>Pending approvals</b> until you approve them.</div>
 
     <div class="form-wrap" id="pendingBox" style="margin-top:0">
@@ -45,22 +60,16 @@
       <div id="pendingList"></div>
     </div>
 
-    <div class="form-wrap" id="statsBox">
+    </div>
+
+    <div id="viewStats" style="display:none">
+    <div class="form-wrap" id="statsBox" style="margin-top:0">
       <h2>Site stats <button class="btn small ghost" id="statsRefresh" style="float:right;color:var(--ink);border-color:var(--line)">Refresh</button></h2>
       <p class="sub">Visits, searches and clicks on the directory. Counts start from when tracking was turned on.</p>
       <div id="statsBody"><div class="hint">Loading stats...</div></div>
     </div>
 
-    <div class="admin-toolbar">
-      <strong id="changeCount"></strong>
-      <span style="flex:1"></span>
-      <button class="btn small ghost" id="defaultAreasBtn" style="color:var(--ink);border-color:var(--line)">Apply default areas to companies with none</button>
-      <button class="btn small" id="addBtn">+ Add company</button>
-      <button class="btn small ghost" id="refreshBtn" style="color:var(--ink);border-color:var(--line)">Refresh</button>
-      <button class="btn small ghost" id="logout" style="color:var(--ink);border-color:var(--line)">Log out</button>
     </div>
-    <div class="notice ok" id="msgok"></div>
-    <div class="notice err" id="msgerr"></div>
 
     <div class="form-wrap" id="editor" style="display:none;margin-top:0">
       <h2 id="edTitle">Edit company</h2>
@@ -87,8 +96,15 @@
       </div>
     </div>
 
+    <div id="viewCompanies" style="display:none">
+    <div class="admin-toolbar">
+      <button class="btn small" id="addBtn">+ Add company</button>
+      <span style="flex:1"></span>
+      <button class="btn small ghost" id="defaultAreasBtn" style="color:var(--ink);border-color:var(--line)">Apply default areas to companies with none</button>
+    </div>
     <div class="searchbar" style="margin:14px 0"><input id="adminq" type="text" placeholder="Find a company to edit..." autocomplete="off"></div>
     <div id="list"></div>
+    </div>
   </div>
 </main>
 <footer class="site"><a href="index.html">Back to the directory</a></footer>
@@ -105,6 +121,11 @@
 .stat-table td:not(:first-child),.stat-table th:not(:first-child){text-align:right}
 .stat-h{margin:18px 0 6px;font-size:1rem}
 .stat-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:.92rem}
+.homebtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.homebtn{display:flex;flex-direction:column;gap:4px;text-align:left;padding:16px;border-radius:10px;border:2px solid var(--ink,#1c1c1c);background:var(--yellow);color:#1c1c1c;cursor:pointer;font:inherit}
+.homebtn .hb-t{font-weight:800;font-size:1.15rem}
+.homebtn .hb-s{font-size:.85rem;opacity:.8}
+@media(max-width:520px){.homebtns{grid-template-columns:1fr}}
 .stat-sub{display:block;color:var(--muted);font-size:.8rem}
 </style>
 <script>
@@ -168,7 +189,7 @@ function updateAlerts(){
   }
   knownPending=p.map(function(c){return c.id});
 }
-$('alertGo').onclick=function(){$('pendingBox').scrollIntoView({behavior:'smooth'});try{localStorage.setItem(SEEN_KEY,JSON.stringify(pending().map(function(c){return c.id})))}catch(e){};setTimeout(updateAlerts,400)};
+$('alertGo').onclick=function(){showView('home');$('pendingBox').scrollIntoView({behavior:'smooth'});try{localStorage.setItem(SEEN_KEY,JSON.stringify(pending().map(function(c){return c.id})))}catch(e){};setTimeout(updateAlerts,400)};
 function poll(){if(!auth||!auth.access_token||document.hidden)return;load()}
 setInterval(poll,POLL_MS);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)poll()});
@@ -192,7 +213,7 @@ function renderList(){
   list.sort(function(a,b){return a.name.localeCompare(b.name)});
   $('list').innerHTML=list.length?list.map(itemHtml).join(''):'<div class="empty">No companies match.</div>';
   document.querySelectorAll('[data-edit]').forEach(function(b){b.onclick=function(){openEditor(b.getAttribute('data-edit'),false)}});
-  $('changeCount').textContent=all.length+' companies live';
+  $('changeCount').textContent=all.length+' companies live';$('hbCompanies').textContent='See, edit and approve all '+all.length+' companies';
 }
 function renderPending(){
   var p=pending();
@@ -318,8 +339,8 @@ function loadStats(){
     var sq=Object.keys(searches).sort(function(a,b){return searches[b]-searches[a]}).slice(0,10);
     h+='<h3 class="stat-h">Top searches</h3>';
     h+=sq.length?sq.map(function(q){return '<div class="stat-row"><span>'+esc(q)+'</span><b>'+searches[q]+'</b></div>'}).join(''):'<div class="hint">No searches yet.</div>';
-    var cl=Object.keys(companies).sort(function(a,b){return companies[b].total-companies[a].total}).slice(0,15);
-    h+='<h3 class="stat-h">Clicks per company</h3>';
+    var cl=Object.keys(companies).sort(function(a,b){return companies[b].total-companies[a].total});
+    h+='<h3 class="stat-h">Clicks per company ('+cl.length+')</h3>';
     h+=cl.length?cl.map(function(n){
       var c=companies[n];
       var parts=Object.keys(c.by).map(function(t){return c.by[t]+' '+CLICK_LABELS[t]});
@@ -332,7 +353,20 @@ function loadStats(){
 }
 $('statsRefresh').onclick=loadStats;
 
-function showPanel(){$('gate').style.display='none';$('panel').style.display='block';load();loadStats();try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
+function showView(v,noHash){
+  ['home','companies','stats'].forEach(function(n){$('view'+n.charAt(0).toUpperCase()+n.slice(1)).style.display=(n===v)?'block':'none'});
+  $('homeBtn').style.display=(v==='home')?'none':'';
+  $('editor').style.display='none';
+  if(v==='stats')loadStats();
+  if(!noHash){try{history.pushState(null,'','#'+(v==='home'?'':v))}catch(e){}}
+  window.scrollTo(0,0);
+}
+function viewFromHash(){var h=location.hash.replace('#','');return (h==='companies'||h==='stats')?h:'home'}
+window.addEventListener('popstate',function(){if(auth&&auth.access_token)showView(viewFromHash(),true)});
+$('goCompanies').onclick=function(){showView('companies')};
+$('goStats').onclick=function(){showView('stats')};
+$('homeBtn').onclick=function(){showView('home')};
+function showPanel(){$('gate').style.display='none';$('panel').style.display='block';load();showView(viewFromHash(),true);try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
 $('login').onclick=function(){
   $('badpw').style.display='none';
   var b=$('login');b.disabled=true;
