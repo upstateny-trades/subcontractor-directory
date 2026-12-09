@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin - Heimish Construction</title>
-<link rel="stylesheet" href="styles.css?v=20261208e">
+<link rel="stylesheet" href="styles.css?v=20261209a">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -60,6 +60,12 @@
       <div id="pendingList"></div>
     </div>
 
+    <div class="form-wrap" id="editsBox">
+      <h2>Pending listing updates</h2>
+      <p class="sub">Changes that claimed businesses send from the Claim page. Approving makes them live.</p>
+      <div id="editsList"></div>
+    </div>
+
     </div>
 
     <div id="viewStats" style="display:none">
@@ -109,8 +115,8 @@
 </main>
 <footer class="site"><a href="index.html">Back to the directory</a></footer>
 <div class="hazard"></div>
-<script src="config.js?v=20261208e"></script>
-<script src="data.js?v=20261208e"></script>
+<script src="config.js?v=20261209a"></script>
+<script src="data.js?v=20261209a"></script>
 <style>
 .alertbar{display:flex;align-items:center;gap:12px;justify-content:space-between;background:#fff1c2;border:2px solid var(--yellow);border-radius:8px;padding:12px 16px;margin:14px 0;font-weight:700;color:#5c4300}
 .alertbar.quiet{background:#eef3ee;border-color:#cfd9cf;color:#355;font-weight:600}
@@ -175,12 +181,16 @@ var knownPending=null, POLL_MS=30000, SEEN_KEY='scdir_admin_seen_pending';
 function beep(){try{var C=window.AudioContext||window.webkitAudioContext,a=new C(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(a.currentTime+.25)}catch(e){}}
 function toast(t){var x=$('toast');x.textContent=t;x.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){x.style.display='none'},8000)}
 function updateAlerts(){
-  var p=pending(),n=p.length,bar=$('alertBar');
-  document.title=(n?'('+n+') ':'')+'Admin - Heimish Construction';
+  var p=pending(),n=p.length,ne=EDITS.length,bar=$('alertBar');
+  document.title=((n+ne)?'('+(n+ne)+') ':'')+'Admin - Heimish Construction';
   var seen=[];try{seen=JSON.parse(localStorage.getItem(SEEN_KEY))||[]}catch(e){}
   var fresh=p.filter(function(c){return seen.indexOf(c.id)<0});
-  if(n){bar.className='alertbar';$('alertText').textContent=n+' compan'+(n===1?'y is':'ies are')+' waiting for your approval'+(fresh.length&&fresh.length<n?' ('+fresh.length+' new)':'');$('alertGo').style.display=''}
-  else{bar.className='alertbar quiet';$('alertText').textContent='No new submissions. You will be notified here when a company signs up.';$('alertGo').style.display='none'}
+  if(n||ne){
+    var t=[];
+    if(n)t.push(n+' compan'+(n===1?'y':'ies'));
+    if(ne)t.push(ne+' listing update'+(ne===1?'':'s'));
+    bar.className='alertbar';$('alertText').textContent=t.join(' and ')+' waiting for your approval'+(fresh.length&&fresh.length<n?' ('+fresh.length+' new)':'');$('alertGo').style.display=''}
+  else{bar.className='alertbar quiet';$('alertText').textContent='No new submissions. You will be notified here when a company signs up or sends an update.';$('alertGo').style.display='none'}
   bar.style.display='flex';
   if(knownPending){
     var added=p.filter(function(c){return knownPending.indexOf(c.id)<0});
@@ -193,8 +203,12 @@ $('alertGo').onclick=function(){showView('home');$('pendingBox').scrollIntoView(
 function poll(){if(!auth||!auth.access_token||document.hidden)return;load()}
 setInterval(poll,POLL_MS);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)poll()});
+var EDITS=[];
 function load(){
-  return api('companies?select=id,data,status,sort,created_at&status=in.(approved,pending)&order=created_at.asc&limit=2000').then(function(rows){ROWS=rows||[];renderPending();renderList();updateAlerts()})
+  return api('companies?select=id,data,status,sort,created_at&status=in.(approved,pending)&order=created_at.asc&limit=2000').then(function(rows){
+    ROWS=rows||[];
+    return api('listing_edits?select=id,company_id,data,submitted_by,status,created_at&status=eq.pending&order=created_at.asc&limit=200').then(function(er){EDITS=er||[]}).catch(function(){EDITS=[]});
+  }).then(function(){renderPending();renderList();renderEdits();updateAlerts()})
    .catch(function(e){msg('Could not load. Check your connection, or log in again.',true)});
 }
 function toData(rec){var d=Object.assign({},rec);delete d.id;return d}
@@ -232,6 +246,49 @@ function renderPending(){
     if(!c||!confirm('Reject "'+c.name+'"? It will be removed.'))return;
     api('companies?id=eq.'+encodeURIComponent(id),{method:'DELETE'}).then(load).then(function(){msg('Submission rejected.')}).catch(function(){msg('Could not reject. Try again.',true)});
   }});
+}
+function fmtVal(k,v){
+  if(v===undefined||v===null||v==='')return '(none)';
+  if(k==='insured')return v?'Yes':'No';
+  if(Object.prototype.toString.call(v)==='[object Array]')return v.length?v.join(', '):'(none)';
+  return String(v);
+}
+var EDIT_FIELDS=[['name','Name'],['trade','Trade'],['description','Description'],['keywords','Keywords'],['emails','Email(s)'],['phones','Phone(s)'],['website','Website'],['area','Town / area'],['areas','Areas'],['insured','Licensed & insured']];
+function renderEdits(){
+  var h;
+  if(!EDITS.length){h='<div class="hint">No listing updates waiting.</div>'}
+  else{
+    h='<h3 style="margin:6px 0 4px">'+EDITS.length+' update'+(EDITS.length===1?'':'s')+' waiting for review</h3>';
+    h+=EDITS.map(function(e){
+      var cur=approved().filter(function(c){return c.id===e.company_id})[0]||{};
+      var rows=EDIT_FIELDS.map(function(f){
+        var k=f[0],a=cur[k],b=e.data?e.data[k]:undefined;
+        if(JSON.stringify(a==null?null:a)===JSON.stringify(b==null?null:b))return '';
+        return '<tr><td style="color:var(--muted);padding:4px 8px 4px 0;vertical-align:top;white-space:nowrap">'+f[1]+'</td><td style="padding:4px 8px 4px 0;vertical-align:top">'+esc(fmtVal(k,a))+'</td><td style="padding:4px 0;vertical-align:top;font-weight:600">'+esc(fmtVal(k,b))+'</td></tr>';
+      }).join('');
+      if(!rows)rows='<tr><td style="padding:4px 0">No visible changes.</td></tr>';
+      return '<div class="admin-item"><div class="grow"><h3>'+esc((e.data&&e.data.name)||e.company_id)+'</h3>'+
+        '<div class="hint">Sent by '+esc(e.submitted_by||'unknown')+' &bull; '+new Date(e.created_at).toLocaleString()+'</div>'+
+        '<table style="margin:8px 0 0;font-size:.92rem"><tr><th style="text-align:left;padding:0 8px 4px 0"></th><th style="text-align:left;padding:0 8px 4px 0;color:var(--muted)">Now</th><th style="text-align:left;padding:0;color:var(--muted)">New</th></tr>'+rows+'</table></div>'+
+        '<div class="admin-actions"><button class="btn small" data-eappr="'+esc(e.id)+'">Approve</button>'+
+        '<button class="btn small reject" data-erej="'+esc(e.id)+'">Reject</button></div></div>';
+    }).join('');
+  }
+  $('editsList').innerHTML=h;
+  document.querySelectorAll('[data-eappr]').forEach(function(b){b.onclick=function(){approveEdit(b.getAttribute('data-eappr'))}});
+  document.querySelectorAll('[data-erej]').forEach(function(b){b.onclick=function(){
+    var e=EDITS.filter(function(x){return x.id===b.getAttribute('data-erej')})[0];
+    if(!e||!confirm('Reject this update? The listing stays as it is.'))return;
+    api('listing_edits?id=eq.'+encodeURIComponent(e.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'rejected',decided_at:new Date().toISOString()})}).then(load).then(function(){msg('Update rejected.')}).catch(function(){msg('Could not reject. Try again.',true)});
+  }});
+}
+function approveEdit(eid){
+  var e=EDITS.filter(function(x){return x.id===eid})[0];
+  if(!e)return;
+  api('companies?id=eq.'+encodeURIComponent(e.company_id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:e.data})})
+   .then(function(){return api('listing_edits?id=eq.'+encodeURIComponent(eid),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'approved',decided_at:new Date().toISOString()})})})
+   .then(load).then(function(){msg('Update approved. It is live on the directory now.')})
+   .catch(function(){msg('Could not approve. Try again.',true)});
 }
 function approve(id){
   var mx=0;ROWS.forEach(function(r){if(typeof r.sort==='number'&&r.sort>mx)mx=r.sort});
