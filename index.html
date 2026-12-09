@@ -342,12 +342,30 @@ function track(type,company,label){
     fetch(SUPABASE_URL+'/rest/v1/analytics_events',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({type:type,company:company||null,label:label||null})}).catch(function(){});
   }catch(e){}
 }
+function slugBase(n){return String(n||'').toLowerCase().replace(/&/g,' and ').replace(/['\u2019]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'company'}
+function slugMap(){
+  var by={},map={};
+  ALL.forEach(function(x){var b=slugBase(x.name);(by[b]=by[b]||[]).push(x)});
+  Object.keys(by).forEach(function(b){
+    var g=by[b].slice().sort(function(p,q){var a=parseInt(String(p.id).replace(/\D/g,''),10)||0,c=parseInt(String(q.id).replace(/\D/g,''),10)||0;return a-c||String(p.id).localeCompare(String(q.id))});
+    g.forEach(function(x,i){map[String(x.id)]=i?b+'-'+(i+1):b});
+  });
+  return map;
+}
+function slugFor(c){return slugMap()[String(c.id)]||String(c.id)}
+function findShared(k){
+  var c=null;ALL.forEach(function(x){if(String(x.id)===k)c=x});
+  if(c)return c;
+  var m=slugMap();k=k.toLowerCase();
+  ALL.forEach(function(x){if(m[String(x.id)]===k)c=x});
+  return c;
+}
 function shareInfo(c){
   var first=c?(c.phones||[])[0]||'':'';
   return {
     subject:c?c.name:'Heimish Construction - Subcontractor Directory',
     text:c?(c.name+' ('+c.trade+')'+(first?'\n'+first:'')+'\nFound on the Heimish Construction Subcontractor Directory:'):'Heimish Construction: find trusted subcontractors for every trade, with call, text and WhatsApp buttons.',
-    link:c?SITE_URL+'/?c='+encodeURIComponent(c.id):SITE_URL
+    link:c?SITE_URL+'/?c='+encodeURIComponent(slugFor(c)):SITE_URL
   };
 }
 var shareMenuEl=null;
@@ -431,9 +449,9 @@ function sharedId(){
 function openShared(){
   var id=sharedId();
   if(!id)return;
-  var c=null;
-  ALL.forEach(function(x){if(String(x.id)===id)c=x});
+  var c=findShared(id);
   if(!c)return;
+  id=String(c.id);
   state.q='';state.trade='';state.area='';
   document.getElementById('q').value='';
   renderChips();renderAreaChips();
