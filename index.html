@@ -11,18 +11,21 @@
 <meta property="og:image" content="https://upstateny-trades.github.io/subcontractor-directory/preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Find trusted subcontractors for every trade across New York and New Jersey. Search by trade, concept or business name.">
-<link rel="stylesheet" href="styles.css?v=20261208i">
+<link rel="stylesheet" href="styles.css?v=20261209a">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 .card{position:relative}
-.card h3{padding-right:64px}
+.card h3{padding-right:104px}
 .card-fav{position:absolute;top:8px;right:44px;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--line);color:#9aa5b1;box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:pointer;padding:0;font-family:inherit}
 .card-fav:hover{background:#fdf8ec;border-color:#e8cf8f;color:#c98a04}
 .card-fav.on{color:#e8a712;border-color:#e8cf8f}
 .card-fav svg{width:17px;height:17px}
+.card-claim{position:absolute;top:8px;right:80px;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--line);color:#64748b;box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:pointer;padding:0;font-family:inherit;text-decoration:none}
+.card-claim:hover{background:#fdf3ea;border-color:#f0c5a0;color:#f97316}
+.card-claim svg{width:16px;height:16px}
 .favtoast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:90;background:#2f3a45;color:#fff;padding:10px 18px;border-radius:999px;font-size:.9rem;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transition:opacity .25s;pointer-events:none;max-width:92vw;text-align:center}
 .mylistbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fdf6ee;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 14px}
 .mylistbar .ml-count{font-weight:700}
@@ -75,6 +78,7 @@ footer.site a.foot-share svg{width:20px;height:20px;fill:currentColor}
         <div class="dotsmenu" id="dotsmenu" style="display:none">
           <a href="#" id="mylist">&#9734; My list (<span id="favcount">0</span>)</a>
           <a href="add.html">+ Add your company</a>
+          <a href="claim.html">Claim your business</a>
           <a href="about.html">About</a>
           <a href="privacy.html">Privacy</a>
           <a href="terms.html">Terms</a>
@@ -118,8 +122,8 @@ footer.site a.foot-share svg{width:20px;height:20px;fill:currentColor}
   </div>
 </footer>
 <div class="hazard"></div>
-<script src="config.js?v=20261208d"></script>
-<script src="data.js?v=20261208d"></script>
+<script src="config.js?v=20261209a"></script>
+<script src="data.js?v=20261209a"></script>
 <script>
 var ALL=DIRECTORY_DATA.slice();
 var state={q:'',trade:'',area:'',favsOnly:false};
@@ -139,6 +143,7 @@ var IC_SMS='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
 var IC_WA='<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2.5a9.5 9.5 0 00-8.2 14.3L2.5 21.5l4.8-1.250A9.500 9.500 0 1012 2.500z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path transform="translate(6.2 6.2) scale(.5)" fill="currentColor" d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z"/></svg>';
 var SITE_URL='https://heimishconstruction.com';
 var IC_SHARE='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 16.1c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 1015 5c0 .24.04.47.09.7L8.04 9.81a3 3 0 100 4.38l7.12 4.17c-.05.21-.08.43-.08.65A2.92 2.92 0 1018 16.1z"/></svg>';
+var IC_GEAR='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 3c.04-.33.06-.66.06-1s-.02-.67-.06-1l2.11-1.65a.5.5 0 00.12-.64l-2-3.46a.5.5 0 00-.61-.22l-2.49 1a7.6 7.6 0 00-2.6-1.5L15.1 2.55A.5.5 0 0014.6 2.1h-4a.5.5 0 00-.5.45L9.72 5.53a7.6 7.6 0 00-2.6 1.5l-2.49-1a.5.5 0 00-.61.22l-2 3.46a.5.5 0 00.12.64L4.25 12c-.04.33-.06.66-.06 1s.02.67.06 1l-2.11 1.65a.5.5 0 00-.12.64l2 3.46c.14.24.42.34.61.22l2.49-1a7.6 7.6 0 002.6 1.5l.38 2.98c.04.26.25.45.5.45h4c.25 0 .46-.19.5-.45l.38-2.98a7.6 7.6 0 002.6-1.5l2.49 1c.24.1.5 0 .61-.22l2-3.46a.5.5 0 00-.12-.64L19.99 12z"/></svg>';
 var IC_STAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.9 6.26 6.6.56-5 4.4 1.5 6.44L12 16.9l-6 3.26 1.5-6.44-5-4.4 6.6-.56L12 2.5z"/></svg>';
 var IC_STAR_ON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.26 6.6.56-5 4.4 1.5 6.44L12 16.9l-6 3.26 1.5-6.44-5-4.4 6.6-.56L12 2.5z"/></svg>';
 var FAV_KEY='scdir_favs';
@@ -192,7 +197,8 @@ function card(c){
   var site=c.website?'<div><span class="lbl" role="img" aria-label="Website" title="Website"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="vertical-align:-3px"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm6.9 9h-3a15.7 15.7 0 00-1.2-5.2A8 8 0 0118.9 11zM12 4c.8 1 1.7 3.1 2 7h-4c.3-3.900 1.200-6 2-7zM4.1 13h3a15.700 15.700 0 001.200 5.200A8 8 0 014.100 13zm3-2h-3a8 8 0 014.200-5.200A15.700 15.700 0 007.100 11zM12 20c-.8-1-1.700-3.100-2-7h4c-.3 3.900-1.200 6-2 7zm2.700-1.800c.7-1.400 1.100-3.200 1.200-5.200h3a8 8 0 01-4.200 5.200z"/></svg></span><a href="'+esc(c.website)+'" target="_blank" rel="noopener">'+esc(c.website.replace(/^https?:\/\//,''))+'</a></div>':'';
   var share='<button type="button" class="card-share" data-share="'+esc(c.id)+'" aria-label="Share '+esc(c.name)+'" title="Share">'+IC_SHARE+'</button>';
   var fav='<button type="button" class="card-fav'+(isFav(c)?' on':'')+'" data-fav="'+esc(c.id)+'" aria-label="Save '+esc(c.name)+' to my list" title="Save to my list">'+(isFav(c)?IC_STAR_ON:IC_STAR)+'</button>';
-  return '<div class="card" id="c-'+esc(c.id)+'">'+share+fav+logo+'<div class="card-body"><h3>'+esc(c.name)+'</h3>'+
+  var claim='<a class="card-claim" href="claim.html?c='+encodeURIComponent(slugFor(c))+'" aria-label="Claim '+esc(c.name)+'" title="Own this business? Claim it">'+IC_GEAR+'</a>';
+  return '<div class="card" id="c-'+esc(c.id)+'">'+share+fav+claim+logo+'<div class="card-body"><h3>'+esc(c.name)+'</h3>'+
     '<span class="trade-badge">'+esc(c.trade)+'</span>'+(c.insured?'<span class="ins-badge">&#10003; Licensed &amp; insured</span>':'')+((c.areas||[]).length?'<div>'+(c.areas||[]).map(function(a){return '<span class="area-badge">'+esc(a)+'</span>'}).join('')+'</div>':'')+(c.area?'<div class="area-line">Area: '+esc(c.area)+'</div>':'')+
     '<p class="desc">'+esc(c.description)+'</p>'+
     '<div class="contact">'+phones+emails+site+'</div></div></div>';
