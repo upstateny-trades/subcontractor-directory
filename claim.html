@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Claim your business | Heimish Construction</title>
+<link rel="stylesheet" href="styles.css?v=20261209a">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+main{max-width:640px}
+.step{display:none}
+.step.on{display:block}
+.codebox{font-size:28px;letter-spacing:8px;text-align:center;font-weight:800;padding:14px}
+.companyline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fdf6ee;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 16px}
+.pickrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.pickrow a{font-weight:700}
+.switchline{margin-top:10px;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="hazard"></div>
+<header class="site">
+  <div class="header-inner">
+    <img class="brand-logo" src="logo.png" alt="Heimish Construction logo">
+    <div class="header-text">
+      <div class="kicker">Heimish Construction</div>
+      <h1 class="logo">Claim <span class="accent">your business</span></h1>
+      <p class="tagline">Manage your own listing. We email a verification code to the email on file, you make your changes, and the admin reviews them before they go live.</p>
+      <div class="header-actions"><a class="btn ghost" href="index.html">&larr; Back to directory</a></div>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="notice ok" id="msgok" style="display:none"></div>
+  <div class="notice err" id="msgerr" style="display:none"></div>
+
+  <div class="form-wrap step" id="stepLoad">
+    <h2>One moment...</h2>
+    <p class="sub">Loading the directory.</p>
+  </div>
+
+  <div class="form-wrap step" id="stepPick">
+    <h2>Find your business</h2>
+    <p class="sub">Search the directory for your company, then claim it.</p>
+    <input type="text" id="pickq" placeholder="Type your business name..." autocomplete="off">
+    <div id="pickres" style="margin-top:10px"></div>
+  </div>
+
+  <div class="form-wrap step" id="stepClaim">
+    <h2>Claim this business</h2>
+    <div class="companyline"><strong id="ccName"></strong><span class="trade-badge" id="ccTrade"></span></div>
+    <p class="sub">We will email a 6-digit verification code to the email address on file for this listing. Enter it here to prove the business is yours, then you can update the listing.</p>
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button class="btn" id="sendCode">Email me a verification code</button>
+      <a href="claim.html" id="wrongCo" class="switchline">Not your business?</a>
+    </div>
+  </div>
+
+  <div class="form-wrap step" id="stepCode">
+    <h2>Enter your code</h2>
+    <p class="sub" id="codeSentTo">We sent a 6-digit code.</p>
+    <input type="text" id="codeIn" class="codebox" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="______">
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button class="btn" id="verifyBtn">Verify</button>
+      <button class="btn ghost" id="resendBtn" style="color:var(--ink);border-color:var(--line)">Send a new code</button>
+    </div>
+  </div>
+
+  <div class="form-wrap step" id="stepEdit">
+    <h2>Update your listing</h2>
+    <p class="sub">Your changes go to the admin for approval before they show on the directory.</p>
+    <label for="c_name">Company name *</label><input type="text" id="c_name">
+    <label for="c_trade">Trade *</label><select id="c_trade"></select>
+    <label for="c_desc">Description</label><textarea id="c_desc" rows="3"></textarea>
+    <label for="c_keys">Search keywords</label><input type="text" id="c_keys">
+    <div class="hint">Extra words that help people find you in search.</div>
+    <label for="c_emails">Email(s)</label><input type="text" id="c_emails" placeholder="a@x.com, b@x.com">
+    <div class="hint">The first email is where future verification codes are sent.</div>
+    <label for="c_phones">Phone(s)</label><input type="text" id="c_phones" placeholder="845-555-1234, 845-555-9999">
+    <label for="c_area">Town / area</label><input type="text" id="c_area" placeholder="Monsey, Monroe...">
+    <label>Areas served</label><div class="area-checks" id="c_areas"></div>
+    <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="c_insured" style="width:22px;height:22px"> Licensed &amp; insured</label>
+    <label for="c_website">Website</label><input type="text" id="c_website" placeholder="https://yourcompany.com">
+    <div class="hint">To add or change a logo or photo, email it to info@heimishconstruction.com after you claim your listing.</div>
+    <div style="margin-top:20px"><button class="btn" id="saveBtn">Send for approval</button></div>
+  </div>
+
+  <div class="form-wrap step" id="stepDone">
+    <h2>Sent for approval</h2>
+    <p class="sub">The admin reviews every change before it goes live. You will get an email when your update is approved.</p>
+    <div style="margin-top:16px"><a class="btn" href="index.html">Back to the directory</a></div>
+  </div>
+</main>
+<footer class="site"><a href="index.html">Back to the directory</a></footer>
+<div class="hazard"></div>
+<script src="config.js?v=20261209a"></script>
+<script src="data.js?v=20261209a"></script>
+<script>
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function msg(t,err){var o=$('msgok'),e=$('msgerr');o.style.display=e.style.display='none';if(!t)return;var x=err?e:o;x.textContent=t;x.style.display='block';x.scrollIntoView({behavior:'smooth',block:'center'})}
+function showStep(id){var s=document.querySelectorAll('.step');for(var i=0;i<s.length;i++)s[i].classList.remove('on');$(id).classList.add('on');msg('')}
+function track(type,company,label){try{fetch(SUPABASE_URL+'/rest/v1/analytics_events',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({type:type,company:company||null,label:label||null})}).catch(function(){})}catch(e){}}
+function rpc(name,body){
+  return fetch(SUPABASE_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)})
+   .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error('rpc');return j})});
+}
+var ALL=[],CO=null,TOKEN=null;
+function slugBase(n){return String(n||'').toLowerCase().replace(/&/g,' and ').replace(/['\u2019]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'company'}
+function slugMap(){
+  var by={},map={};
+  ALL.forEach(function(x){var b=slugBase(x.name);(by[b]=by[b]||[]).push(x)});
+  Object.keys(by).forEach(function(b){
+    var g=by[b].slice().sort(function(p,q){var a=parseInt(String(p.id).replace(/\D/g,''),10)||0,c=parseInt(String(q.id).replace(/\D/g,''),10)||0;return a-c||String(p.id).localeCompare(String(q.id))});
+    g.forEach(function(x,i){map[String(x.id)]=i?b+'-'+(i+1):b});
+  });
+  return map;
+}
+function findShared(k){
+  var c=null;ALL.forEach(function(x){if(String(x.id)===k)c=x});
+  if(c)return c;
+  var m=slugMap();k=k.toLowerCase();
+  ALL.forEach(function(x){if(m[String(x.id)]===k)c=x});
+  return c;
+}
+function splitList(v){return v.split(',').map(function(s){return s.trim()}).filter(Boolean)}
+function setCompany(c){
+  CO=c;
+  $('ccName').textContent=c.name;
+  $('ccTrade').textContent=c.trade||'';
+  history.replaceState(null,'','claim.html?c='+encodeURIComponent(slugMap()[String(c.id)]||c.id));
+  showStep('stepClaim');
+}
+function renderPick(){
+  var q=$('pickq').value.trim().toLowerCase();
+  var list=ALL.filter(function(c){return !q||c.name.toLowerCase().indexOf(q)>=0}).slice(0,8);
+  $('pickres').innerHTML=list.length?list.map(function(c){
+    return '<div class="pickrow"><a href="claim.html?c='+encodeURIComponent(slugMap()[String(c.id)]||c.id)+'" data-pick="'+esc(c.id)+'">'+esc(c.name)+'</a><span class="trade-badge">'+esc(c.trade||'')+'</span></div>';
+  }).join(''):'<div class="hint">No matches. Check the spelling, or <a href="add.html">add your company</a>.</div>';
+  var links=$('pickres').querySelectorAll('[data-pick]');
+  for(var i=0;i<links.length;i++){links[i].addEventListener('click',function(e){
+    e.preventDefault();
+    var id=this.getAttribute('data-pick'),c=null;
+    ALL.forEach(function(x){if(String(x.id)===id)c=x});
+    if(c)setCompany(c);
+  })}
+}
+$('pickq').addEventListener('input',renderPick);
+function sendErr(e){
+  if(!e)return 'Something went wrong. Try again.';
+  if(e.error==='no_email')return 'NO_EMAIL';
+  if(e.error==='rate_limited')return 'Too many codes were sent for this listing. Please try again in about an hour.';
+  if(e.error==='daily_cap')return 'Our email limit for today is reached. Please try again tomorrow.';
+  if(e.error==='not_found')return 'This listing is not available. If it was removed, email info@heimishconstruction.com.';
+  return 'The email could not be sent right now. Please try again later.';
+}
+function requestCode(){
+  if(!CO)return;
+  msg('');$('sendCode').disabled=true;$('resendBtn')&&($('resendBtn').disabled=true);
+  rpc('request_listing_claim',{cid:String(CO.id)}).then(function(j){
+    $('sendCode').disabled=false;$('resendBtn').disabled=false;
+    if(j&&j.ok){
+      $('codeSentTo').textContent='We sent a 6-digit code to '+j.sent_to+'. It is good for 30 minutes.';
+      showStep('stepCode');$('codeIn').focus();
+      track('claim_request',CO.name,null);
+    }else{
+      var m=sendErr(j||{});
+      if(m==='NO_EMAIL')msg('This listing has no email on file, so it cannot be verified online. Email info@heimishconstruction.com and we will verify you by hand.',true);
+      else msg(m,true);
+    }
+  }).catch(function(){$('sendCode').disabled=false;$('resendBtn').disabled=false;msg('Could not reach the server. Check your connection and try again.',true)});
+}
+$('sendCode').addEventListener('click',requestCode);
+$('resendBtn').addEventListener('click',requestCode);
+$('verifyBtn').addEventListener('click',function(){
+  var code=$('codeIn').value.trim();
+  if(!CO||code.length!==6){msg('Enter the 6-digit code from the email.',true);return}
+  msg('');$('verifyBtn').disabled=true;
+  rpc('verify_listing_claim',{cid:String(CO.id),code:code}).then(function(j){
+    $('verifyBtn').disabled=false;
+    if(j&&j.ok){
+      TOKEN=j.token;
+      fillForm(j.data||{});
+      showStep('stepEdit');
+      track('claim_verify',CO.name,null);
+    }else{
+      var e=j&&j.error;
+      if(e==='bad_code')msg('That code does not match. Check the email and try again.',true);
+      else if(e==='no_code')msg('That code expired. Send a new code and try again.',true);
+      else if(e==='too_many')msg('Too many tries. Send a new code and try again.',true);
+      else msg('Could not verify the code. Try again.',true);
+    }
+  }).catch(function(){$('verifyBtn').disabled=false;msg('Could not reach the server. Check your connection and try again.',true)});
+});
+$('codeIn').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('verifyBtn').click()}});
+function fillForm(d){
+  $('c_trade').innerHTML='<option value="">Choose a trade...</option>'+TRADE_LIST.map(function(t){return '<option'+(t===d.trade?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'<option'+(d.trade==='Other'?' selected':'')+'>Other</option>';
+  $('c_name').value=d.name||'';
+  $('c_desc').value=d.description||'';
+  $('c_keys').value=d.keywords||'';
+  $('c_emails').value=(d.emails||[]).join(', ');
+  $('c_phones').value=(d.phones||[]).join(', ');
+  $('c_area').value=d.area||'';
+  $('c_website').value=d.website||'';
+  $('c_insured').checked=!!d.insured;
+  $('c_areas').innerHTML=AREA_LIST.map(function(a){var on=(d.areas||[]).indexOf(a)>=0;return '<label class="area-check"><input type="checkbox" value="'+esc(a)+'"'+(on?' checked':'')+'> '+esc(a)+'</label>'}).join('');
+}
+$('saveBtn').addEventListener('click',function(){
+  var name=$('c_name').value.trim(),trade=$('c_trade').value;
+  if(!name||!trade){msg('Company name and trade are required.',true);return}
+  var patch={
+    name:name,trade:trade,
+    description:$('c_desc').value.trim(),
+    keywords:$('c_keys').value.trim(),
+    emails:splitList($('c_emails').value),
+    phones:splitList($('c_phones').value),
+    area:$('c_area').value.trim(),
+    website:$('c_website').value.trim(),
+    insured:$('c_insured').checked,
+    areas:[].slice.call($('c_areas').querySelectorAll('input:checked')).map(function(i){return i.value})
+  };
+  msg('');$('saveBtn').disabled=true;
+  rpc('submit_listing_edit',{tok:TOKEN,patch:patch}).then(function(j){
+    $('saveBtn').disabled=false;
+    if(j&&j.ok){
+      showStep('stepDone');
+      track('claim_submit',CO.name,null);
+    }else{
+      var e=j&&j.error;
+      if(e==='bad_token')msg('Your session expired. Verify a new code and try again.',true);
+      else msg('Could not save your changes. Try again.',true);
+    }
+  }).catch(function(){$('saveBtn').disabled=false;msg('Could not reach the server. Check your connection and try again.',true)});
+});
+showStep('stepLoad');
+fetch(SUPABASE_URL+'/rest/v1/companies?select=id,data&status=eq.approved&limit=2000',{headers:{apikey:SUPABASE_KEY}})
+ .then(function(r){if(!r.ok)throw 0;return r.json()})
+ .then(function(rows){
+   ALL=(rows||[]).map(rowToCompany).filter(function(c){return c.name});
+   var m=/(?:[?&#]c=)([^&]+)/.exec(location.search+location.hash);
+   var c=m?findShared(decodeURIComponent(m[1])):null;
+   if(c){setCompany(c)}else{showStep('stepPick');renderPick();$('pickq').focus()}
+ }).catch(function(){$('stepLoad').querySelector('h2').textContent='Could not load';$('stepLoad').querySelector('p').textContent='Check your connection and reload the page.'});
+</script>
+</body></html>
