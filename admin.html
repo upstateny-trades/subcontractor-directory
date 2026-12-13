@@ -395,6 +395,28 @@ function loadStats(){
     var h='<table class="stat-table"><tr><th>Day</th><th>Visits</th><th>Searches</th><th>Clicks &amp; shares</th></tr>';
     days.forEach(function(d){h+='<tr><td>'+esc(d.label)+'</td><td>'+d.visits+'</td><td>'+d.searches+'</td><td>'+d.actions+'</td></tr>'});
     h+='</table>';
+    /* Clicks by day: which companies were clicked each day, with clicks per company, for the last 3 days */
+    var clickDays=[];
+    for(i=0;i<3;i++){var cd=new Date();cd.setHours(0,0,0,0);cd.setDate(cd.getDate()-i);clickDays.push({key:dayKey(cd),label:(i===0?'Today':i===1?'Yesterday':cd.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})),companies:{}})}
+    var cdBy={};clickDays.forEach(function(d){cdBy[d.key]=d});
+    rows.forEach(function(r){
+      if(!CLICK_LABELS[r.type]||!r.company)return;
+      var cdd=cdBy[dayKey(new Date(r.created_at))];
+      if(!cdd)return;
+      var cc=cdd.companies[r.company]=cdd.companies[r.company]||{total:0,by:{}};
+      cc.total++;cc.by[r.type]=(cc.by[r.type]||0)+1;
+    });
+    h+='<h3 class="stat-h">Clicks by day (last 3 days)</h3>';
+    clickDays.forEach(function(d){
+      var names=Object.keys(d.companies).sort(function(a,b){return d.companies[b].total-d.companies[a].total});
+      var dayTotal=names.reduce(function(sum,n){return sum+d.companies[n].total},0);
+      h+='<div class="stat-row" style="font-weight:700;border-bottom:2px solid var(--line)"><span>'+esc(d.label)+'</span><b>'+dayTotal+'</b></div>';
+      h+=names.length?names.map(function(n){
+        var c=d.companies[n];
+        var parts=Object.keys(c.by).map(function(t){return c.by[t]+' '+CLICK_LABELS[t]});
+        return '<div class="stat-row"><span>'+esc(n)+'<span class="stat-sub">'+esc(parts.join(', '))+'</span></span><b>'+c.total+'</b></div>';
+      }).join(''):'<div class="hint" style="padding:6px 4px">No clicks '+(d.label==='Today'?'yet today':'this day')+'.</div>';
+    });
     var sq=Object.keys(searches).sort(function(a,b){return searches[b]-searches[a]}).slice(0,10);
     h+='<h3 class="stat-h">Top searches</h3>';
     h+=sq.length?sq.map(function(q){return '<div class="stat-row"><span>'+esc(q)+'</span><b>'+searches[q]+'</b></div>'}).join(''):'<div class="hint">No searches yet.</div>';
