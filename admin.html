@@ -371,6 +371,7 @@ $('defaultAreasBtn').onclick=function(){
 
 /* ---- site stats ---- */
 var CLICK_LABELS={click_call:'call',click_text:'text',click_whatsapp:'whatsapp',click_email:'email',click_web:'web',share:'share'};
+var SHARE_LABELS={native:'device share',whatsapp:'WhatsApp',text:'text message',email:'email',copy:'copy link',mylist:'My list'};
 function dayKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function loadStats(){
   var body=$('statsBody');
@@ -391,6 +392,15 @@ function loadStats(){
       }
       if(r.type==='search'&&r.label){var q=String(r.label).toLowerCase();searches[q]=(searches[q]||0)+1}
       if(CLICK_LABELS[r.type]&&r.company){var c=companies[r.company]=companies[r.company]||{total:0,by:{}};c.total++;c.by[r.type]=(c.by[r.type]||0)+1}
+    });
+    var siteShares={total:0,by:{},days:{}};
+    rows.forEach(function(r){
+      if(r.type!=='share'||r.company)return;
+      var lb=SHARE_LABELS[r.label]||r.label||'share';
+      siteShares.total++;
+      siteShares.by[lb]=(siteShares.by[lb]||0)+1;
+      var dk=dayKey(new Date(r.created_at));
+      siteShares.days[dk]=(siteShares.days[dk]||0)+1;
     });
     var h='<table class="stat-table"><tr><th>Day</th><th>Visits</th><th>Searches</th><th>Clicks &amp; shares</th></tr>';
     days.forEach(function(d){h+='<tr><td>'+esc(d.label)+'</td><td>'+d.visits+'</td><td>'+d.searches+'</td><td>'+d.actions+'</td></tr>'});
@@ -417,6 +427,14 @@ function loadStats(){
         return '<div class="stat-row"><span>'+esc(n)+'<span class="stat-sub">'+esc(parts.join(', '))+'</span></span><b>'+c.total+'</b></div>';
       }).join(''):'<div class="hint" style="padding:6px 4px">No clicks '+(d.label==='Today'?'yet today':'this day')+'.</div>';
     });
+    h+='<h3 class="stat-h">Website shares ('+siteShares.total+')</h3>';
+    h+='<div class="hint" style="padding:0 4px 8px">Times someone shared the whole site (Share this site in the footer or Share list), and how. Counts shares, not unique people.</div>';
+    var todayKey=dayKey(new Date());
+    var yd=new Date();yd.setHours(0,0,0,0);yd.setDate(yd.getDate()-1);
+    h+='<div class="stat-row"><span>Today</span><b>'+(siteShares.days[todayKey]||0)+'</b></div>';
+    h+='<div class="stat-row"><span>Yesterday</span><b>'+(siteShares.days[dayKey(yd)]||0)+'</b></div>';
+    var shCh=Object.keys(siteShares.by).sort(function(a,b){return siteShares.by[b]-siteShares.by[a]});
+    h+=shCh.length?shCh.map(function(k){return '<div class="stat-row"><span>'+esc(k)+'</span><b>'+siteShares.by[k]+'</b></div>'}).join(''):'<div class="hint" style="padding:6px 4px">No website shares yet.</div>';
     var sq=Object.keys(searches).sort(function(a,b){return searches[b]-searches[a]}).slice(0,10);
     h+='<h3 class="stat-h">Top searches</h3>';
     h+=sq.length?sq.map(function(q){return '<div class="stat-row"><span>'+esc(q)+'</span><b>'+searches[q]+'</b></div>'}).join(''):'<div class="hint">No searches yet.</div>';
