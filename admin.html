@@ -51,7 +51,7 @@
     <div id="viewHome">
     <div class="homebtns">
       <button class="homebtn" id="goCompanies"><span class="hb-t">All companies</span><span class="hb-s" id="hbCompanies">See, edit and approve</span></button>
-      <button class="homebtn" id="goStats"><span class="hb-t">Stats</span><span class="hb-s">Visits, searches and clicks for each company</span></button>
+      <button class="homebtn" id="goStats"><span class="hb-t">Stats</span><span class="hb-s">Activity totals and daily breakdowns</span></button>
       <button class="homebtn" id="downloadExcel" type="button"><span class="hb-t">Download Excel</span><span class="hb-s">Export approved and pending listings</span></button>
     </div>
     <div class="notice info" id="howto" style="display:block">Changes here go live for everyone right away. New companies from the Add form wait under <b>Pending approvals</b> until you approve them.</div>
@@ -72,7 +72,7 @@
     <div id="viewStats" style="display:none">
     <div class="form-wrap" id="statsBox" style="margin-top:0">
       <h2>Site stats <button class="btn small ghost" id="statsRefresh" style="float:right;color:var(--ink);border-color:var(--line)">Refresh</button></h2>
-      <p class="sub">Visits, searches and clicks on the directory. Counts start from when tracking was turned on.</p>
+      <p class="sub">Directory activity since tracking began.</p>
       <div id="statsBody"><div class="hint">Loading stats...</div></div>
     </div>
 
@@ -127,6 +127,11 @@
 .stat-table th{color:var(--muted);font-weight:700}
 .stat-table td:not(:first-child),.stat-table th:not(:first-child){text-align:right}
 .stat-h{margin:18px 0 6px;font-size:1rem}
+.stat-total-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
+.stat-total{display:flex;flex-direction:column-reverse;justify-content:space-between;gap:4px;margin:0;padding:10px 12px;background:#f7f7f4;border:1px solid var(--line);border-radius:8px}
+.stat-total dt{font-size:.87rem;color:var(--muted)}
+.stat-total dd{margin:0;font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums}
+.stat-total.primary{background:#fff1c2;border-color:var(--yellow)}
 .stat-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:.92rem}
 .homebtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
 .homebtn{display:flex;flex-direction:column;gap:4px;text-align:left;padding:16px;border-radius:10px;border:2px solid var(--ink,#1c1c1c);background:var(--yellow);color:#1c1c1c;cursor:pointer;font:inherit}
@@ -373,44 +378,97 @@ $('defaultAreasBtn').onclick=function(){
 var CLICK_LABELS={click_call:'call',click_text:'text',click_whatsapp:'whatsapp',click_email:'email',click_web:'web',share:'share'};
 var SHARE_LABELS={native:'device share',whatsapp:'WhatsApp',text:'text message',email:'email',copy:'copy link',mylist:'My list'};
 function dayKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function analyticsRows(){
+  var rows=[];
+  function next(before){
+    var query='analytics_events?select=id,type,company,label,created_at&order=id.desc&limit=500';
+    if(before!==null)query+='&id=lt.'+before;
+    return api(query).then(function(page){
+      if(!Array.isArray(page))throw new Error('Invalid stats response');
+      if(!page.length)return rows;
+      var last=page[page.length-1].id;
+      if(!Number.isSafeInteger(last)||(before!==null&&last>=before))throw new Error('Invalid stats cursor');
+      page.forEach(function(event){rows.push(event)});
+      return next(last);
+    });
+  }
+  return next(null);
+}
+function totalStats(rows){
+  var totals={visits:0,searches:0,clicks:0,siteShares:0,listingShares:0,listOpens:0,
+    favoritesAdded:0,favoritesRemoved:0,claimRequests:0,claimVerifications:0,claimSubmissions:0};
+  var other=Object.create(null);
+  rows.forEach(function(r){
+    switch(r.type){
+      case 'page_view': totals.visits++;return;
+      case 'search': totals.searches++;return;
+      case 'share':
+        if(r.company)totals.listingShares++;
+        else if(r.label==='mylist')totals.listOpens++;
+        else totals.siteShares++;
+        return;
+      case 'favorite':
+        if(r.label==='add'){totals.favoritesAdded++;return}
+        if(r.label==='remove'){totals.favoritesRemoved++;return}
+        break;
+      case 'claim_request': totals.claimRequests++;return;
+      case 'claim_verify': totals.claimVerifications++;return;
+      case 'claim_submit': totals.claimSubmissions++;return;
+      default: if(typeof r.type==='string'&&r.type.indexOf('click_')===0){totals.clicks++;return}
+    }
+    var key=r.type||'Unknown event';
+    other[key]=(other[key]||0)+1;
+  });
+  var cards=[['Total tracked activity',rows.length],['Visits',totals.visits],['Searches',totals.searches],
+    ['Company clicks',totals.clicks],['Website & list shares',totals.siteShares],['Company shares',totals.listingShares],
+    ['Share list opens',totals.listOpens],['Favorites added',totals.favoritesAdded],['Favorites removed',totals.favoritesRemoved],
+    ['Claim codes requested',totals.claimRequests],['Claim codes verified',totals.claimVerifications],['Listing updates submitted',totals.claimSubmissions]];
+  Object.keys(other).sort().forEach(function(k){cards.push([k,other[k]])});
+  return '<h3 class="stat-h">All-time totals</h3><dl class="stat-total-grid">'+cards.map(function(card,i){
+    return '<div class="stat-total'+(i===0?' primary':'')+'"><dt>'+esc(card[0])+'</dt><dd>'+card[1].toLocaleString()+'</dd></div>';
+  }).join('')+'</dl><p class="sub">Counts recorded events, not unique people. Share counts show actions such as opening a share sheet or copying a link, not confirmed sends.</p>';
+}
+var statsRequest=0;
 function loadStats(){
+  var request=++statsRequest;
   var body=$('statsBody');
   body.innerHTML='<div class="hint">Loading stats...</div>';
-  api('analytics_events?select=type,company,label,created_at&order=created_at.desc&limit=10000').then(function(rows){
-    rows=rows||[];
-    if(!rows.length){body.innerHTML='<div class="hint">No stats yet. Counts appear here as people use the site.</div>';return}
+  analyticsRows().then(function(rows){
+    if(request!==statsRequest)return;
+    var h=totalStats(rows);
+    if(!rows.length){body.innerHTML=h+'<div class="hint">No activity recorded yet.</div>';return}
     var days=[],i;
     for(i=0;i<7;i++){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);days.push({key:dayKey(d),label:(i===0?'Today':i===1?'Yesterday':d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})),visits:0,searches:0,actions:0})}
     var byDay={};days.forEach(function(d){byDay[d.key]=d});
-    var searches={},companies={};
+    var searches=Object.create(null),companies=Object.create(null);
     rows.forEach(function(r){
       var d=byDay[dayKey(new Date(r.created_at))];
       if(d){
         if(r.type==='page_view')d.visits++;
         else if(r.type==='search')d.searches++;
-        else if(CLICK_LABELS[r.type])d.actions++;
+        else if(Object.prototype.hasOwnProperty.call(CLICK_LABELS,r.type))d.actions++;
       }
       if(r.type==='search'&&r.label){var q=String(r.label).toLowerCase();searches[q]=(searches[q]||0)+1}
-      if(CLICK_LABELS[r.type]&&r.company){var c=companies[r.company]=companies[r.company]||{total:0,by:{}};c.total++;c.by[r.type]=(c.by[r.type]||0)+1}
+      if(Object.prototype.hasOwnProperty.call(CLICK_LABELS,r.type)&&r.company){var c=companies[r.company]=companies[r.company]||{total:0,by:{}};c.total++;c.by[r.type]=(c.by[r.type]||0)+1}
     });
-    var siteShares={total:0,by:{},days:{}};
+    var siteShares={total:0,by:Object.create(null),days:{}};
     rows.forEach(function(r){
-      if(r.type!=='share'||r.company)return;
-      var lb=SHARE_LABELS[r.label]||r.label||'share';
+      if(r.type!=='share'||r.company||r.label==='mylist')return;
+      var lb=Object.prototype.hasOwnProperty.call(SHARE_LABELS,r.label)?SHARE_LABELS[r.label]:(r.label||'share');
       siteShares.total++;
       siteShares.by[lb]=(siteShares.by[lb]||0)+1;
       var dk=dayKey(new Date(r.created_at));
       siteShares.days[dk]=(siteShares.days[dk]||0)+1;
     });
-    var h='<table class="stat-table"><tr><th>Day</th><th>Visits</th><th>Searches</th><th>Clicks &amp; shares</th></tr>';
+    h+='<h3 class="stat-h">Daily activity (last 7 days)</h3><table class="stat-table"><tr><th>Day</th><th>Visits</th><th>Searches</th><th>Clicks &amp; shares</th></tr>';
     days.forEach(function(d){h+='<tr><td>'+esc(d.label)+'</td><td>'+d.visits+'</td><td>'+d.searches+'</td><td>'+d.actions+'</td></tr>'});
     h+='</table>';
     /* Clicks by day: which companies were clicked each day, with clicks per company, for the last 3 days */
     var clickDays=[];
-    for(i=0;i<3;i++){var cd=new Date();cd.setHours(0,0,0,0);cd.setDate(cd.getDate()-i);clickDays.push({key:dayKey(cd),label:(i===0?'Today':i===1?'Yesterday':cd.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})),companies:{}})}
+    for(i=0;i<3;i++){var cd=new Date();cd.setHours(0,0,0,0);cd.setDate(cd.getDate()-i);clickDays.push({key:dayKey(cd),label:(i===0?'Today':i===1?'Yesterday':cd.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})),companies:Object.create(null)})}
     var cdBy={};clickDays.forEach(function(d){cdBy[d.key]=d});
     rows.forEach(function(r){
-      if(!CLICK_LABELS[r.type]||!r.company)return;
+      if(!Object.prototype.hasOwnProperty.call(CLICK_LABELS,r.type)||!r.company)return;
       var cdd=cdBy[dayKey(new Date(r.created_at))];
       if(!cdd)return;
       var cc=cdd.companies[r.company]=cdd.companies[r.company]||{total:0,by:{}};
@@ -427,8 +485,8 @@ function loadStats(){
         return '<div class="stat-row"><span>'+esc(n)+'<span class="stat-sub">'+esc(parts.join(', '))+'</span></span><b>'+c.total+'</b></div>';
       }).join(''):'<div class="hint" style="padding:6px 4px">No clicks '+(d.label==='Today'?'yet today':'this day')+'.</div>';
     });
-    h+='<h3 class="stat-h">Website shares ('+siteShares.total+')</h3>';
-    h+='<div class="hint" style="padding:0 4px 8px">Times someone shared the whole site (Share this site in the footer or Share list), and how. Counts shares, not unique people.</div>';
+    h+='<h3 class="stat-h">Website &amp; list shares ('+siteShares.total+')</h3>';
+    h+='<div class="hint" style="padding:0 4px 8px">Share actions from the footer or the saved list, by method. Opening Share list is counted separately above.</div>';
     var todayKey=dayKey(new Date());
     var yd=new Date();yd.setHours(0,0,0,0);yd.setDate(yd.getDate()-1);
     h+='<div class="stat-row"><span>Today</span><b>'+(siteShares.days[todayKey]||0)+'</b></div>';
@@ -447,6 +505,7 @@ function loadStats(){
     }).join(''):'<div class="hint">No clicks yet.</div>';
     body.innerHTML=h;
   }).catch(function(){
+    if(request!==statsRequest)return;
     body.innerHTML='<div class="hint">Stats are not available. Log in again, or try Refresh.</div>';
   });
 }
