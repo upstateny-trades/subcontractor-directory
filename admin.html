@@ -52,6 +52,7 @@
     <div class="homebtns">
       <button class="homebtn" id="goCompanies"><span class="hb-t">All companies</span><span class="hb-s" id="hbCompanies">See, edit and approve</span></button>
       <button class="homebtn" id="goStats"><span class="hb-t">Stats</span><span class="hb-s">Visits, searches and clicks for each company</span></button>
+      <button class="homebtn" id="downloadExcel" type="button"><span class="hb-t">Download Excel</span><span class="hb-s">Export approved and pending listings</span></button>
     </div>
     <div class="notice info" id="howto" style="display:block">Changes here go live for everyone right away. New companies from the Add form wait under <b>Pending approvals</b> until you approve them.</div>
 
@@ -129,6 +130,7 @@
 .stat-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:.92rem}
 .homebtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
 .homebtn{display:flex;flex-direction:column;gap:4px;text-align:left;padding:16px;border-radius:10px;border:2px solid var(--ink,#1c1c1c);background:var(--yellow);color:#1c1c1c;cursor:pointer;font:inherit}
+#downloadExcel{grid-column:1 / -1;background:#fff}#downloadExcel:disabled{cursor:wait;opacity:.65}
 .homebtn .hb-t{font-weight:800;font-size:1.15rem}
 .homebtn .hb-s{font-size:.85rem;opacity:.8}
 @media(max-width:520px){.homebtns{grid-template-columns:1fr}}
@@ -434,6 +436,146 @@ $('login').onclick=function(){
 };
 $('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('login').click()});
 $('logout').onclick=logoutNow;
+/* Excel export: stored ZIP with typed Office Open XML text cells. No CDN or upload. */
+function listingWorkbook(records){
+  const enc = new TextEncoder();
+  const s = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const r = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const p = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const declaration = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const zip = [];
+  const add = (name, xml) => zip.push([enc.encode(name), typeof xml === 'string' ? enc.encode(declaration + xml) : xml]);
+  const columns = [
+    ['Company name',28,'name'], ['Trade',25,'trade'], ['Status',14,'@status'], ['Phone(s)',24,'phones'],
+    ['Email(s)',33,'emails'], ['Website',34,'website'], ['Town / area',23,'area'], ['Service areas',32,'areas'],
+    ['Licensed & insured',20,'insured'], ['Description',58,'description'], ['Search keywords',39,'keywords'],
+    ['Source',17,'source'], ['Submitted / created (UTC)',28,'@created_at'], ['Listing ID',38,'@id'],
+    ['Directory sort order',22,'@sort'], ['Logo',15,'logo']
+  ];
+  const rowTag = (n, cells, ht) => `<row r="${n}"${ht ? ` ht="${ht}" customHeight="1"` : ''}>${cells}</row>`;
+  const nameOf = n => { let a=''; for(n++;n;n=Math.floor((n-1)/26)) a=String.fromCharCode(65+(n-1)%26)+a; return a; };
+  function xmlText(t){
+    t=String(t).replace(/_x[0-9a-f]{4}_/gi, x => '_x005F_'+x.slice(1));
+    return t.replace(/[\x00-\x08\x0B-\x0D\x0E-\x1F\uFFFE\uFFFF]/g, c => '_x'+c.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0')+'_')
+      .replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
+  }
+  function text(v){
+    if (v == null) return '';
+    if (Array.isArray(v)) return v.map(text).join('\n');
+    return typeof v==='object' ? JSON.stringify(v) : String(v);
+  }
+  function cell(v, i, n, style){
+    if(v.length>32767) throw new Error('One listing field exceeds Excel’s cell limit. The workbook was not downloaded.');
+    return `<c r="${nameOf(i)}${n}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xmlText(v)}</t></is></c>`;
+  }
+  const images = [];
+  const otherKeys = new Set();
+  const standard = new Set(columns.map(c=>c[2]).concat(['id']));
+  records.forEach(rec=>Object.keys(rec.data||{}).forEach(k=>{ if(!standard.has(k)) otherKeys.add(k); }));
+  Array.from(otherKeys).sort().forEach(k=>columns.push(['Data: '+k,32,'+'+k]));
+  const body = records.map((rec,k)=>{
+    const n=k+2, d=rec.data||{};
+    const values=columns.map(col=>{
+      const key=col[2];
+      if (key==='logo'){
+        const m=typeof d.logo==='string' && /^data:image\/(jpeg|png|gif|webp);base64,([A-Za-z0-9+/=]+)$/.exec(d.logo);
+        if (m) {
+          const ext=m[1]==='jpeg'?'jpg':m[1];
+          const bytes=Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0));
+          images.push({row:n-1,col:15,ext,bytes});
+          return ' ';
+        }
+        return text(d.logo);
+      }
+      if(key==='insured' && typeof d.insured==='boolean') return d.insured?'Yes':'No';
+      return text(key[0]==='@'?rec[key.slice(1)]:d[key[0]==='+'?key.slice(1):key]);
+    });
+    return rowTag(n,values.map((v,i)=>cell(v,i,n,k%2?3:2)).join(''), images.length && images[images.length-1].row===n-1 ? 62 : Math.min(75,Math.max(32,values[3].split('\n').length*14,values[4].split('\n').length*14,Math.ceil(values[9].length/56)*14)));
+  }).join('');
+  const drawable=images.filter(x=>x.ext!=='webp');
+  const last=nameOf(columns.length-1)+(records.length+1);
+  add('[Content_Types].xml', `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${drawable.length?'<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>':''}</Types>`);
+  add('_rels/.rels', `<Relationships xmlns="${p}"><Relationship Id="rId1" Type="${r}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  add('xl/workbook.xml', `<workbook xmlns="${s}" xmlns:r="${r}"><sheets><sheet name="Listings" sheetId="1" r:id="rId1"/></sheets></workbook>`);
+  add('xl/_rels/workbook.xml.rels', `<Relationships xmlns="${p}"><Relationship Id="rId1" Type="${r}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${r}/styles" Target="styles.xml"/></Relationships>`);
+  add('xl/styles.xml', `<styleSheet xmlns="${s}"><fonts count="2"><font><sz val="11"/><color rgb="FF1C1C1C"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF23262C"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF4DC"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="49" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="49" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1" applyNumberFormat="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+  add('xl/worksheets/sheet1.xml', `<worksheet xmlns="${s}" xmlns:r="${r}"><dimension ref="A1:${last}"/><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/><selection pane="topRight" activeCell="B1" sqref="B1"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/><selection pane="bottomRight" activeCell="B2" sqref="B2"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${columns.map((c,i)=>`<col min="${i+1}" max="${i+1}" width="${c[1]}" customWidth="1"/>`).join('')}</cols><sheetData>${rowTag(1,columns.map((c,i)=>cell(c[0],i,1,1)).join(''),25)}${body}</sheetData><autoFilter ref="A1:${last}"/>${drawable.length?'<drawing r:id="rId1"/>':''}</worksheet>`);
+  if(drawable.length){
+    add('xl/worksheets/_rels/sheet1.xml.rels',`<Relationships xmlns="${p}"><Relationship Id="rId1" Type="${r}/drawing" Target="../drawings/drawing1.xml"/></Relationships>`);
+    const xdr='http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing';
+    const a='http://schemas.openxmlformats.org/drawingml/2006/main';
+    add('xl/drawings/drawing1.xml', `<xdr:wsDr xmlns:xdr="${xdr}" xmlns:a="${a}" xmlns:r="${r}">${drawable.map((im,i)=>`<xdr:oneCellAnchor><xdr:from><xdr:col>${im.col}</xdr:col><xdr:colOff>57150</xdr:colOff><xdr:row>${im.row}</xdr:row><xdr:rowOff>57150</xdr:rowOff></xdr:from><xdr:ext cx="647700" cy="647700"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${i+1}" name="Company logo ${i+1}"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${i+1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`).join('')}</xdr:wsDr>`);
+    add('xl/drawings/_rels/drawing1.xml.rels',`<Relationships xmlns="${p}">${drawable.map((im,i)=>`<Relationship Id="rId${i+1}" Type="${r}/image" Target="../media/logo${i+1}.${im.ext}"/>`).join('')}</Relationships>`);
+    drawable.forEach((im,i)=>add(`xl/media/logo${i+1}.${im.ext}`,im.bytes));
+  }
+  const crcTable = Uint32Array.from({length:256},(_,i)=>{for(let j=0;j<8;j++)i=(i>>>1)^((i&1)?0xedb88320:0);return i;});
+  const parts=[], central=[];
+  let offset=0, centralLength=0;
+  const h = n => {const bytes=new Uint8Array(n),view=new DataView(bytes.buffer);return {bytes,w:(i,v)=>view.setUint16(i,v,true),d:(i,v)=>view.setUint32(i,v,true)};};
+  zip.forEach(([name,data])=>{
+    let crc=0xffffffff; for(const b of data) crc=(crc>>>8)^crcTable[(crc^b)&255]; crc=(crc^0xffffffff)>>>0;
+    const l=h(30), c=h(46);
+    l.d(0,0x04034b50); l.w(4,20); l.w(12,33); l.d(14,crc); l.d(18,data.length); l.d(22,data.length); l.w(26,name.length);
+    c.d(0,0x02014b50); c.w(4,20); c.w(6,20); c.w(14,33); c.d(16,crc); c.d(20,data.length); c.d(24,data.length); c.w(28,name.length); c.d(42,offset);
+    parts.push(l.bytes,name,data); central.push(c.bytes,name);
+    offset+=30+name.length+data.length; centralLength+=46+name.length;
+  });
+  if(zip.length>65535 || offset+centralLength>0xffffffff) throw new Error('This workbook is too large to download in one file.');
+  const e=h(22); e.d(0,0x06054b50); e.w(8,zip.length); e.w(10,zip.length); e.d(12,centralLength); e.d(16,offset);
+  return new Blob([...parts,...central,e.bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+
+async function exportCompatibleLogos(records){
+  for(const rec of records){
+    const logo=rec.data?.logo;
+    if(typeof logo!=='string' || !/^data:image\/(webp|gif);base64,[A-Za-z0-9+/=]+$/.test(logo)) continue;
+    const image=new Image();
+    image.src=logo;
+    await image.decode();
+    const canvas=document.createElement('canvas');
+    canvas.width=image.naturalWidth; canvas.height=image.naturalHeight;
+    canvas.getContext('2d').drawImage(image,0,0);
+    rec.data.logo=canvas.toDataURL('image/png');
+  }
+}
+
+async function downloadListings(){
+  const button=$('downloadExcel');
+  if (!auth || !auth.access_token || button.disabled) return;
+  button.disabled=true;
+  button.querySelector('.hb-t').textContent='Preparing Excel file…';
+  msg('');
+  try {
+    if (await api('rpc/is_directory_admin') !== true) throw new Error('Sign in as the directory admin to download listings.');
+    const records=[];
+    let cursor=null;
+    for(;;){
+      const rows=await api('companies?select=id,data,status,sort,created_at&order=id.asc&limit=200'+(cursor===null?'':'&id=gt.'+encodeURIComponent(cursor)));
+      if (!Array.isArray(rows)) throw new Error('Could not read the listings.');
+      if (!rows.length) break;
+      const last=rows[rows.length-1].id;
+      if (last===cursor || typeof last!=='string') throw new Error('Could not finish reading the listings.');
+      records.push(...rows);
+      cursor=last;
+    }
+    records.sort((a,b)=>String(a.data?.name||'').localeCompare(String(b.data?.name||''),undefined,{numeric:true,sensitivity:'base'}));
+    await exportCompatibleLogos(records);
+    const blob=listingWorkbook(records);
+    const url=URL.createObjectURL(blob), link=document.createElement('a');
+    link.href=url;
+    link.download='heimish-construction-listings-'+new Date().toISOString().slice(0,10)+'.xlsx';
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    msg('Excel download started: '+records.length+' '+(records.length===1?'listing.':'listings.'));
+  } catch (e) {
+    msg(e.message && e.message.includes('Excel’s cell limit') ? e.message : 'Could not download the Excel file. Refresh and try again, or sign in again.',true);
+  } finally {
+    button.disabled=false;
+    button.querySelector('.hb-t').textContent='Download Excel';
+  }
+}
+$('downloadExcel').onclick=downloadListings;
+
 if(auth&&auth.access_token)showPanel();
 </script>
 </body>
